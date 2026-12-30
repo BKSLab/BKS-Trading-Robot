@@ -38,7 +38,11 @@ def _service(*, selector=None):
         last_completed_at=AsyncMock(return_value=None),
         count_completed_since=AsyncMock(return_value=0),
     )
-    execution = Mock(environment="demo", prepare_start=AsyncMock())
+    execution = Mock(
+        environment="demo",
+        prepare_start=AsyncMock(),
+        entry_pause_reason=AsyncMock(return_value=None),
+    )
     coordinator = AutopilotService(
         MagicMock(),
         Mock(return_value=repository),

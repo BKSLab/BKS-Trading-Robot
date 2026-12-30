@@ -112,6 +112,7 @@ async def test_zero_dust_cap_disables_demo_runtime_allowances():
         risk=RiskSettings(_env_file=None),
         trading=TradingRuntimeSettings(_env_file=None),
         autopilot=AutopilotSettings(_env_file=None, enabled=True, max_cycle_dust_quote=Decimal(0)),
+        verified_eth_demo_entry_max_order_notional=None,
     )
     sessions = MagicMock()
     sessions.kw = {"bind": MagicMock()}
