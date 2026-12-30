@@ -3,6 +3,7 @@
 from datetime import timedelta
 from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal, localcontext
 
+from src.domain.market.freshness import order_book_ages
 from src.domain.strategies.contracts import StrategyContext, StrategyEvaluation, StrategyStatus
 from src.domain.trading.enums import OrderSide
 
@@ -13,14 +14,15 @@ def trade_imbalance(context: StrategyContext, seconds: int) -> Decimal | None:
     """Calculate signed aggressor quote turnover from a continuous observed window."""
     if not context.trade_continuous:
         return None
-    cutoff = context.as_of - timedelta(seconds=seconds)
+    exchange_as_of = context.exchange_as_of or context.as_of
+    cutoff = exchange_as_of - timedelta(seconds=seconds)
     seen: set[str] = set()
     buys = sells = Decimal(0)
     for trade in context.trades:
         if (
             trade.trade_id in seen
             or trade.symbol != context.symbol
-            or not cutoff < trade.exchange_time <= context.as_of
+            or not cutoff < trade.exchange_time <= exchange_as_of
             or trade.observed_at > context.as_of
             or trade.price <= 0
             or trade.qty <= 0
@@ -77,10 +79,13 @@ def gate_ready(
     book = context.book
     if book is None or book.symbol != context.symbol or not context.book_continuous:
         return reject("BOOK_UNVERIFIED", microstructure)
+    ages = order_book_ages(
+        book, local_now=context.as_of, exchange_now=context.exchange_as_of or context.as_of
+    )
     if any(
-        not timedelta(0) <= context.as_of - stamp <= max_book_age
-        for stamp in (book.exchange_time, book.received_at)
-        if stamp is not None
+        not timedelta(0) <= age <= max_book_age
+        for age in (ages.exchange_age, ages.receive_age)
+        if age is not None
     ):
         return reject("BOOK_STALE", microstructure)
     bid, ask = book.best_bid, book.best_ask

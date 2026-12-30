@@ -9,6 +9,7 @@ from src.db.models.autopilot import AutopilotControlRecord, AutopilotIterationRe
 from src.db.models.operations import TradingControlRecord
 from src.db.models.strategy_evaluations import StrategyEvaluationRecord
 from src.domain.autopilot import AutopilotControl, AutopilotIteration
+from src.domain.market.models import OrderBook
 from src.domain.trading.models import SpotOrderRequest
 from src.infrastructure.persistence.repositories.autopilot import AutopilotRepository
 from src.infrastructure.persistence.repositories.strategy_evaluations import (
@@ -21,17 +22,44 @@ from tests.unit.services.test_demo_strategy_execution import NOW
 from tests.unit.services.test_demo_strategy_execution import setup as setup
 
 
-@pytest.mark.parametrize("strategy", ["pullback", "orderbook_imbalance"])
+@pytest.mark.parametrize(
+    ("strategy", "skew_ms"),
+    [("pullback", 0), ("orderbook_imbalance", 0), ("orderbook_imbalance", 650)],
+)
 async def test_exact_ready_setup_required_for_selected_window(
     db_session,
     session_factory,
     setup,  # noqa: F811 -- shared pytest fixture
     monkeypatch,
     strategy,
+    skew_ms,
 ):
     signal, policy, research = setup
     raw = signal.evaluation.model_copy(update={"strategy_id": strategy})
     signal = replace(signal, evaluation=raw)
+    exchange_as_of = None
+    book_exchange_at = signal.signal_at
+    book_received_at = NOW
+    if skew_ms:
+        skew = timedelta(milliseconds=skew_ms)
+        exchange_as_of = NOW + skew
+        book_received_at = signal.signal_at
+        book_exchange_at = book_received_at + skew
+        signal = replace(
+            signal,
+            context=signal.context.model_copy(
+                update={
+                    "exchange_as_of": exchange_as_of,
+                    "book": OrderBook(
+                        symbol=raw.symbol,
+                        bids=[],
+                        asks=[],
+                        received_at=book_received_at,
+                        exchange_time=book_exchange_at,
+                    ),
+                }
+            ),
+        )
     now = NOW
     monkeypatch.setattr(
         "src.infrastructure.persistence.repositories.trading.system_utc_now", lambda: now
@@ -102,8 +130,9 @@ async def test_exact_ready_setup_required_for_selected_window(
             data_source="bybit_spot_v1",
             metadata={
                 "strategy_signal_at": signal.signal_at.isoformat(),
-                "book_exchange_at": signal.signal_at.isoformat(),
-                "book_received_at": NOW.isoformat(),
+                "book_exchange_at": book_exchange_at.isoformat(),
+                "book_received_at": book_received_at.isoformat(),
+                "book_exchange_as_of": exchange_as_of.isoformat() if exchange_as_of else None,
             },
         )
         await db_session.commit()
@@ -119,6 +148,12 @@ async def test_exact_ready_setup_required_for_selected_window(
     persisted_signal.provenance = original_provenance | {"book_exchange_at": None}
     await db_session.commit()
     assert not await journal.scalp_signal_proven(request)
+    if exchange_as_of is not None:
+        persisted_signal.provenance = original_provenance | {
+            "book_exchange_as_of": (exchange_as_of + timedelta(seconds=1)).isoformat(),
+        }
+        await db_session.commit()
+        assert not await journal.scalp_signal_proven(request)
     persisted_signal.provenance = original_provenance
     await db_session.commit()
     assert await journal.scalp_signal_proven(request)

@@ -12,7 +12,8 @@ from src.core.clock import UtcNow, system_utc_now
 from src.domain.common import UtcDatetime
 from src.domain.events import EventChannel, EventSource, PlatformEvent
 from src.domain.market.models import ConnectionState, ConnectionStatus, OrderBook, PublicTrade
-from src.domain.strategies.orderbook_imbalance import WINDOW, book_event_time
+from src.domain.strategies.orderbook_imbalance import WINDOW
+from src.services.time_sync import TimeSyncError
 
 _BOOK_RETENTION = timedelta(seconds=61)
 _MAX_BOOKS = 4096
@@ -27,6 +28,7 @@ class StrategyMicrostructureWindow(BaseModel):
 
     symbol: str
     as_of: UtcDatetime
+    exchange_as_of: UtcDatetime | None = None
     books: tuple[OrderBook, ...] = Field(max_length=_MAX_BOOKS)
     trades: tuple[PublicTrade, ...] = Field(max_length=_MAX_TRADES)
     book_continuous: bool
@@ -61,6 +63,7 @@ class StrategyMicrostructureCollector:
         symbols: Sequence[str],
         *,
         utc_now: UtcNow = system_utc_now,
+        exchange_now: UtcNow | None = None,
         max_books: int = _MAX_BOOKS,
         max_trades: int = _MAX_TRADES,
         trade_window: timedelta = WINDOW,
@@ -75,6 +78,8 @@ class StrategyMicrostructureCollector:
         self._trade_window = trade_window
         self._trade_retention = trade_window + timedelta(seconds=1)
         self._utc_now = utc_now
+        self._exchange_now = exchange_now
+        self._clock_unavailable = False
         self._state: ConnectionState | None = None
         self._last_status_at: datetime | None = None
         self._gap_at: datetime | None = None
@@ -100,11 +105,26 @@ class StrategyMicrostructureCollector:
         symbol = getattr(payload, "symbol", None)
         if not isinstance(symbol, str) or symbol not in self._buffers:
             return
+        if event.type not in {EventChannel.MARKET_ORDERBOOK, EventChannel.MARKET_TRADE}:
+            return
+        offset = timedelta(0)
+        if self._exchange_now is not None:
+            local = self._utc_now()
+            try:
+                offset = self._exchange_now() - local
+            except TimeSyncError:
+                if not self._clock_unavailable:
+                    self._reset(local)
+                    self._clock_unavailable = True
+                return
+            if self._clock_unavailable:
+                self._reset(local)
+                self._clock_unavailable = False
         buffer = self._buffers[symbol]
         if event.type == EventChannel.MARKET_ORDERBOOK and isinstance(payload, OrderBook):
-            self._observe_book(buffer, payload)
+            self._observe_book(buffer, payload, offset)
         elif event.type == EventChannel.MARKET_TRADE and isinstance(payload, PublicTrade):
-            self._observe_trade(buffer, payload)
+            self._observe_trade(buffer, payload, offset)
 
     def _observe_status(self, at: datetime, status: ConnectionStatus) -> None:
         if status.component != "bybit.ws.public" or (
@@ -116,22 +136,23 @@ class StrategyMicrostructureCollector:
             self._reset(at)
         self._state = status.state
 
-    def _observe_book(self, buffer: _SymbolBuffer, book: OrderBook) -> None:
-        source_time = book_event_time(book)
+    def _observe_book(self, buffer: _SymbolBuffer, book: OrderBook, offset: timedelta) -> None:
+        source_time = book.exchange_time or book.received_at + offset
         if (
-            self._gap_at is not None and min(source_time, book.received_at) <= self._gap_at
-        ) or source_time - book.received_at > _MAX_CLOCK_LEAD:
+            self._gap_at is not None and min(source_time - offset, book.received_at) <= self._gap_at
+        ) or source_time - (book.received_at + offset) > _MAX_CLOCK_LEAD:
             return
         previous = buffer.books[-1] if buffer.books else None
         if previous is not None:
-            if source_time < book_event_time(previous) or book.received_at < previous.received_at:
+            previous_time = previous.exchange_time or previous.received_at + offset
+            if source_time < previous_time or book.received_at < previous.received_at:
                 return
             update, last_update = book.update_id, previous.update_id
             snapshot = book.update_id == 1 or book.is_snapshot is True
             if (
                 update == last_update
                 and book.sequence == previous.sequence
-                and source_time == book_event_time(previous)
+                and source_time == previous_time
                 and book.received_at == previous.received_at
             ):
                 return
@@ -150,16 +171,19 @@ class StrategyMicrostructureCollector:
                 buffer.books.clear()
         buffer.books.append(book)
         cutoff = source_time - _BOOK_RETENTION
-        while len(buffer.books) > self._max_books or book_event_time(buffer.books[0]) < cutoff:
+        while (
+            len(buffer.books) > self._max_books
+            or (buffer.books[0].exchange_time or buffer.books[0].received_at + offset) < cutoff
+        ):
             buffer.books.popleft()
 
-    def _observe_trade(self, buffer: _SymbolBuffer, trade: PublicTrade) -> None:
+    def _observe_trade(self, buffer: _SymbolBuffer, trade: PublicTrade, offset: timedelta) -> None:
         if (
             (
                 self._gap_at is not None
-                and min(trade.exchange_time, trade.observed_at) <= self._gap_at
+                and min(trade.exchange_time - offset, trade.observed_at) <= self._gap_at
             )
-            or trade.exchange_time - trade.observed_at > _MAX_CLOCK_LEAD
+            or trade.exchange_time - (trade.observed_at + offset) > _MAX_CLOCK_LEAD
             or trade.trade_id in buffer.trade_ids
         ):
             return
@@ -174,17 +198,36 @@ class StrategyMicrostructureCollector:
             buffer.evict_trade()
 
     def snapshot(
-        self, symbol: str, as_of: datetime, *, trade_window: timedelta = WINDOW
+        self,
+        symbol: str,
+        as_of: datetime,
+        *,
+        trade_window: timedelta = WINDOW,
+        exchange_as_of: datetime | None = None,
     ) -> StrategyMicrostructureWindow:
         """Capture the ordered market inputs actually available by `as_of`."""
         if not timedelta(0) < trade_window <= self._trade_window:
             raise ValueError("Requested trade window exceeds retention or is not positive.")
         buffer = self._buffers[symbol]
+        if self._exchange_now is not None and (exchange_as_of is None or self._clock_unavailable):
+            return StrategyMicrostructureWindow(
+                symbol=symbol,
+                as_of=as_of,
+                books=(),
+                trades=(),
+                book_continuous=False,
+                trade_continuous=False,
+            )
+        exchange_cutoff = exchange_as_of or as_of
+        offset = exchange_cutoff - as_of
         start = as_of - trade_window
+        exchange_start = exchange_cutoff - trade_window
         books = tuple(
             book
             for book in buffer.books
-            if as_of - _BOOK_RETENTION <= book_event_time(book) <= as_of
+            if exchange_cutoff - _BOOK_RETENTION
+            <= (book.exchange_time or book.received_at + offset)
+            <= exchange_cutoff
             and book.received_at <= as_of
         )
         trades = tuple(
@@ -192,7 +235,8 @@ class StrategyMicrostructureCollector:
                 (
                     trade
                     for trade in buffer.trades
-                    if start < trade.exchange_time <= as_of and trade.observed_at <= as_of
+                    if exchange_start < trade.exchange_time <= exchange_cutoff
+                    and trade.observed_at <= as_of
                 ),
                 key=lambda trade: (trade.exchange_time, trade.observed_at),
             )
@@ -200,10 +244,11 @@ class StrategyMicrostructureCollector:
         connected = self._state == ConnectionState.CONNECTED and self._gap_at is not None
         start_after_gap = self._gap_at is not None and start >= self._gap_at
         dropped_through = buffer.dropped_trade_through
-        tape_retained = dropped_through is None or dropped_through <= start
+        tape_retained = dropped_through is None or dropped_through <= exchange_start
         return StrategyMicrostructureWindow(
             symbol=symbol,
             as_of=as_of,
+            exchange_as_of=exchange_as_of,
             books=books,
             trades=trades,
             book_continuous=connected and bool(books),

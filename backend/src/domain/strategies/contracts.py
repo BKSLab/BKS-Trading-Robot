@@ -48,6 +48,7 @@ class StrategyContext(BaseModel):
 
     symbol: str
     as_of: UtcDatetime
+    exchange_as_of: UtcDatetime | None = None
     candles_1m: tuple[Candle, ...] = Field(default=(), max_length=500)
     candles_5m: tuple[Candle, ...] = Field(default=(), max_length=500)
     book: OrderBook | None = None

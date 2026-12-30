@@ -375,7 +375,13 @@ def _orderbook_source_evidence(payload: JsonObject, item: JsonObject) -> JsonObj
     book = OrderbookParameters()
     receive_age_ms = evidence_number(evaluation.features["book_receive_age_ms"])
     max_book_age = evidence_number(guard["max_market_age_seconds"], positive=True)
-    setup_prefix = f"orderbook_imbalance:{symbol}:{signal_at.isoformat()}:"
+    exchange_as_of, book_exchange_at = as_of, signal_at
+    if metadata.get("strategy_book_exchange_as_of") is not None:
+        exchange_as_of = timestamp(metadata["strategy_book_exchange_as_of"])
+        book_exchange_at = timestamp(metadata["strategy_book_exchange_at"])
+        if timestamp(metadata["strategy_book_received_at"]) != signal_at:
+            raise ValueError
+    setup_prefix = f"orderbook_imbalance:{symbol}:{book_exchange_at.isoformat()}:"
     setup_key = uuid5(NAMESPACE_URL, f"{symbol}:{evaluation.setup_id}").hex
     key = f"autopilot:l2:{item['run_id']}:{setup_key}"
     if (
@@ -405,8 +411,10 @@ def _orderbook_source_evidence(payload: JsonObject, item: JsonObject) -> JsonObj
         or evaluation.setup_id != metadata["expected_strategy_setup"]
         or not evaluation.setup_id.startswith(setup_prefix)
         or evaluation.features["book_age_basis"] != "exchange"
-        or not 0 <= (as_of - signal_at) / timedelta(milliseconds=1) <= book.max_book_age_ms
-        or receive_age_ms > book.max_book_age_ms
+        or not 0
+        <= (exchange_as_of - book_exchange_at) / timedelta(milliseconds=1)
+        <= book.max_book_age_ms
+        or not 0 <= receive_age_ms <= book.max_book_age_ms
         or expires is None
         or as_of != timestamp(metadata["observed_at"])
         or as_of != evaluation.evaluated_at

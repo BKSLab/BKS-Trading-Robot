@@ -718,7 +718,7 @@ def scalp_trade_detail(payload):
     }
 
 
-def book_status_payload():
+def book_status_payload(*, exchange_skew_ms=0):
     payload = scalp_status_payload()
     policy = payload["policy"]
     policy.update(
@@ -731,9 +731,11 @@ def book_status_payload():
     )
     started = datetime(2026, 11, 8, 23, 0, tzinfo=UTC)
     as_of = started + timedelta(seconds=5)
-    signal_at = as_of - timedelta(milliseconds=30)
+    exchange_offset = timedelta(milliseconds=exchange_skew_ms)
+    signal_at = as_of - timedelta(milliseconds=50 if exchange_skew_ms else 30)
+    exchange_at = as_of - timedelta(milliseconds=30) + exchange_offset
     expires = as_of + timedelta(milliseconds=1950)
-    setup = f"orderbook_imbalance:ETHUSDT:{signal_at.isoformat()}:101:220"
+    setup = f"orderbook_imbalance:ETHUSDT:{exchange_at.isoformat()}:101:220"
     item = payload["iterations"][0]
     key = f"autopilot:l2:{item['run_id']}:{uuid5(NAMESPACE_URL, f'ETHUSDT:{setup}').hex}"
     signal_id = str(uuid5(NAMESPACE_URL, key))
@@ -805,6 +807,12 @@ def book_status_payload():
             "proposed_target": "2207.7",
         },
     )
+    if exchange_skew_ms:
+        item["metadata"].update(
+            strategy_book_exchange_at=exchange_at.isoformat(),
+            strategy_book_exchange_as_of=(as_of + exchange_offset).isoformat(),
+            strategy_book_received_at=signal_at.isoformat(),
+        )
     del item["metadata"]["features"], item["metadata"]["signal_bar_open_time"]
     return payload
 
@@ -873,9 +881,11 @@ def test_orderbook_acceptance_rejects_replaced_provenance_and_protection(damage)
         acceptance.completed_source_evidence(payload, item)
 
 
-def test_orderbook_acceptance_reports_confirmed_partial_ioc():
-    payload = book_status_payload()
+@pytest.mark.parametrize("exchange_skew_ms", [0, 650])
+def test_orderbook_acceptance_reports_confirmed_partial_ioc(exchange_skew_ms):
+    payload = book_status_payload(exchange_skew_ms=exchange_skew_ms)
     item = payload["iterations"][0]
+    assert acceptance.completed_source_evidence(payload, item)["strategy"] == "orderbook_imbalance"
     detail, stop = book_trade_detail(payload)
     detail["exchange_orders"][0].update(status="CANCELED", filled_qty="0.003")
     detail["entry_fills"][0].update(qty="0.003", fee="0.000003")

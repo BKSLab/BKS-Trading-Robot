@@ -36,7 +36,7 @@ from src.services.ports.bybit import BybitMarketGateway
 from src.services.strategy_evaluation import evaluate_snapshot, strategy_configuration_hash
 from src.services.strategy_microstructure import StrategyMicrostructureCollector
 from src.services.strategy_selector import StrategySelector
-from src.services.time_sync import VerifiedExchangeClock
+from src.services.time_sync import TimeSyncError, VerifiedExchangeClock
 
 logger = logging.getLogger(__name__)
 NewsReader = Callable[[str, datetime], Awaitable[dict[str, Any] | None]]
@@ -431,8 +431,12 @@ class StrategyObserver:
             raise ValueError("Strategy fee observation is outside its DEMO pair scope")
         news = await self._news(symbol, self._now())
         now = self._now()
+        exchange_as_of = self._clock.now() if self._retain_signals else None
         window = self._collector.snapshot(
-            symbol, now, trade_window=timedelta(seconds=self._policy.candle.trade_window_seconds)
+            symbol,
+            now,
+            trade_window=timedelta(seconds=self._policy.candle.trade_window_seconds),
+            exchange_as_of=exchange_as_of,
         )
         start = now - timedelta(seconds=self._legacy_policy.flow_window_seconds)
         legacy_trades = (
@@ -443,6 +447,7 @@ class StrategyObserver:
         context = StrategyContext(
             symbol=symbol,
             as_of=now,
+            exchange_as_of=exchange_as_of,
             candles_1m=one,
             candles_5m=history,
             book=window.book,
@@ -510,7 +515,12 @@ class StrategyObserver:
         if cached is None:
             return
         now = self._now()
-        window = self._collector.snapshot(symbol, now)
+        try:
+            exchange_as_of = self._clock.now() if self._retain_signals else None
+        except TimeSyncError:
+            self._invalidate((symbol, "orderbook_imbalance"), "exchange_clock_unavailable")
+            return
+        window = self._collector.snapshot(symbol, now, exchange_as_of=exchange_as_of)
         reference_at = (
             cached.candles_1m[-1].open_time + timedelta(minutes=1)
             if cached.candles_1m
@@ -520,6 +530,7 @@ class StrategyObserver:
         snapshot = cached.model_copy(
             update={
                 "as_of": now,
+                "exchange_as_of": exchange_as_of,
                 "book": window.book,
                 "books": window.books,
                 "trades": window.trades,
@@ -562,9 +573,11 @@ class StrategyObserver:
             if snapshot.candles_1m
             else None
         )
-        book_at = (
-            (snapshot.book.exchange_time or snapshot.book.received_at) if snapshot.book else None
-        )
+        book_at = None
+        if snapshot.book is not None:
+            book_at = snapshot.book.received_at
+            if snapshot.exchange_as_of is None and snapshot.book.exchange_time is not None:
+                book_at = snapshot.book.exchange_time
         signal_at = book_at if orderbook_only else candle_at
         news = self._news_context.get(snapshot.symbol) or {}
         plan = (
@@ -665,6 +678,9 @@ class StrategyObserver:
                         else None,
                         "book_received_at": snapshot.book.received_at.isoformat()
                         if snapshot.book
+                        else None,
+                        "book_exchange_as_of": snapshot.exchange_as_of.isoformat()
+                        if snapshot.exchange_as_of is not None
                         else None,
                         "delivery": {"evaluation_finished_at": evaluated_at.isoformat()}
                         if ready

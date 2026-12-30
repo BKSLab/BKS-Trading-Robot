@@ -156,6 +156,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         StrategyMicrostructureCollector(
             strategy_symbols,
             trade_window=timedelta(seconds=max(5, settings.strategies.candle.trade_window_seconds)),
+            exchange_now=bybit_transport.exchange_clock.now
+            if settings.autopilot.all_strategy_demo
+            else None,
         )
         if settings.strategies.enabled
         else None

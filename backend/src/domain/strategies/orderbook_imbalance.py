@@ -96,14 +96,15 @@ def _bid_reduction(previous: OrderBook, current: OrderBook) -> Decimal:
 
 
 def _tape(context: StrategyContext) -> tuple[Decimal, Decimal, PublicTrade | None]:
-    cutoff = context.as_of - WINDOW
+    exchange_as_of = context.exchange_as_of or context.as_of
+    cutoff = exchange_as_of - WINDOW
     buys = sells = _ZERO
     newest: PublicTrade | None = None
     seen: set[str] = set()
     for trade in sorted(context.trades, key=lambda item: (item.observed_at, item.exchange_time)):
         if (
             trade.symbol != context.symbol
-            or not cutoff < trade.exchange_time <= context.as_of
+            or not cutoff < trade.exchange_time <= exchange_as_of
             or trade.observed_at > context.as_of
             or trade.trade_id in seen
             or trade.price <= 0
@@ -150,6 +151,11 @@ def evaluate_orderbook(
 
 def _evaluate(context: StrategyContext, parameters: OrderbookParameters) -> StrategyEvaluation:
     features: dict[str, FeatureValue] = {}
+    exchange_as_of = context.exchange_as_of or context.as_of
+    offset = exchange_as_of - context.as_of
+
+    def book_time(book: OrderBook) -> datetime:
+        return book.exchange_time or (book.received_at + offset)
 
     def result(status: StrategyStatus, *reasons: str) -> StrategyEvaluation:
         return StrategyEvaluation(
@@ -171,9 +177,10 @@ def _evaluate(context: StrategyContext, parameters: OrderbookParameters) -> Stra
             book
             for book in context.books
             if book.symbol == context.symbol
-            and max(book_event_time(book), book.received_at) <= context.as_of
+            and book_time(book) <= exchange_as_of
+            and book.received_at <= context.as_of
         ),
-        key=lambda book: (book_event_time(book), book.received_at, book.update_id or 0),
+        key=lambda book: (book_time(book), book.received_at, book.update_id or 0),
     )
     if not books:
         return result(StrategyStatus.WARMUP, "INSUFFICIENT_HISTORY")
@@ -185,13 +192,17 @@ def _evaluate(context: StrategyContext, parameters: OrderbookParameters) -> Stra
     if latest_imbalance is None:
         return result(StrategyStatus.REJECTED, "INVALID_BOOK")
     max_age = timedelta(milliseconds=parameters.max_book_age_ms)
-    age = context.as_of - book_event_time(latest)
+    age = exchange_as_of - book_time(latest)
     receive_age = context.as_of - latest.received_at
     features.update(
         {
             "i10": latest_imbalance,
             "book_clock_synced": (
-                latest.exchange_time is not None and timedelta(0) <= age - receive_age <= max_age
+                latest.exchange_time is not None
+                and (
+                    context.exchange_as_of is not None
+                    or timedelta(0) <= age - receive_age <= max_age
+                )
             ),
             "book_age_basis": "exchange" if latest.exchange_time is not None else "received",
             "book_age_ms": age // _MILLISECOND,
@@ -202,9 +213,9 @@ def _evaluate(context: StrategyContext, parameters: OrderbookParameters) -> Stra
     if max(age, receive_age) > max_age:
         return result(StrategyStatus.REJECTED, "BOOK_STALE")
 
-    slot = _sample_clock(context.as_of)
+    slot = _sample_clock(exchange_as_of)
     samples: list[Decimal] = []
-    times = [book_event_time(book) for book in books]
+    times = [book_time(book) for book in books]
     for i in range(_SAMPLE_COUNT):
         sample_at = slot - i * _SAMPLE
         index = bisect_right(times, sample_at) - 1
@@ -221,7 +232,7 @@ def _evaluate(context: StrategyContext, parameters: OrderbookParameters) -> Stra
         else None
     )
     features["persistence"] = persistence
-    cutoff = context.as_of - WINDOW
+    cutoff = exchange_as_of - WINDOW
     baseline = bisect_right(times, cutoff) - 1
     if (
         baseline < 0
@@ -245,7 +256,7 @@ def _evaluate(context: StrategyContext, parameters: OrderbookParameters) -> Stra
     if newest is None:
         return result(StrategyStatus.REJECTED, "NO_TRADES")
     tape_imbalance = (buy - sell) / total
-    trade_age = context.as_of - newest.exchange_time
+    trade_age = exchange_as_of - newest.exchange_time
     features.update({"ti5": tape_imbalance, "trade_age_ms": trade_age // _MILLISECOND})
     if trade_age > timedelta(milliseconds=parameters.max_trade_age_ms):
         return result(StrategyStatus.REJECTED, "TRADE_STALE")
@@ -261,7 +272,7 @@ def _evaluate(context: StrategyContext, parameters: OrderbookParameters) -> Stra
             ofi_continuous = False
             continue
         _, bid_qty, _, ask_qty = _top_levels(book)
-        if book_event_time(book) > cutoff:
+        if book_time(book) > cutoff:
             sizes.append(bid_qty + ask_qty)
         if previous is not None:
             ofi += _ofi_event(previous, book)
@@ -296,7 +307,7 @@ def _evaluate(context: StrategyContext, parameters: OrderbookParameters) -> Stra
     if reasons:
         return result(StrategyStatus.REJECTED, *reasons)
 
-    stop_cutoff = context.as_of - timedelta(seconds=parameters.stop_lookback_seconds)
+    stop_cutoff = exchange_as_of - timedelta(seconds=parameters.stop_lookback_seconds)
     stop_baseline = bisect_right(times, stop_cutoff) - 1
     if (
         stop_baseline < 0

@@ -1171,6 +1171,12 @@ class AutopilotService:
             "observed_at": raw.evaluated_at.isoformat(),
             "protection_mode": "native_sl_app_tp",
         }
+        if evaluation.context.exchange_as_of is not None and evaluation.context.book is not None:
+            book = evaluation.context.book
+            metadata["strategy_book_exchange_as_of"] = evaluation.context.exchange_as_of.isoformat()
+            metadata["strategy_book_received_at"] = book.received_at.isoformat()
+            if book.exchange_time is not None:
+                metadata["strategy_book_exchange_at"] = book.exchange_time.isoformat()
         now = self._now()
         selection = configuration.get("hour_selection", {})
         activated = datetime.fromisoformat(selection["activated_at"])

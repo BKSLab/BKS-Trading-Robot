@@ -18,6 +18,7 @@ from src.services.strategy_microstructure import (
     StrategyMicrostructureCollector,
     StrategyMicrostructureWindow,
 )
+from src.services.time_sync import TimeSyncError
 
 _NOW = datetime(2026, 12, 29, tzinfo=UTC)
 _SYMBOL = "BTCUSDT"
@@ -141,6 +142,47 @@ def test_bridge_and_disconnect_fence_previous_books_and_tape() -> None:
     window = collector.snapshot(_SYMBOL, _NOW)
     assert window.books == (recovered,) and window.book_continuous
     assert [trade.trade_id for trade in window.trades] == ["fresh"]
+    assert not window.trade_continuous
+
+
+def test_verified_clock_accepts_real_offset_and_fences_clock_loss() -> None:
+    local = _NOW
+    exchange_available = True
+
+    def exchange_now() -> datetime:
+        if not exchange_available:
+            raise TimeSyncError("unavailable")
+        return local + timedelta(milliseconds=670)
+
+    collector = StrategyMicrostructureCollector(
+        (_SYMBOL,), utc_now=lambda: local, exchange_now=exchange_now
+    )
+    _status(collector, ConnectionState.CONNECTED, -40_000)
+    reconstructed = LocalOrderBook(_SYMBOL)
+    _update(reconstructed, 100, -100, snapshot=True)
+    fresh = reconstructed.snapshot().model_copy(update={"exchange_time": _at(530)})
+    collector.observe(_event(EventChannel.MARKET_ORDERBOOK, fresh, -100))
+    _trade(collector, "real-offset", 500, -100)
+    _trade(collector, "invalid-future", 1200, -100)
+
+    assert not collector.snapshot(_SYMBOL, _NOW).books
+    window = collector.snapshot(_SYMBOL, _NOW, exchange_as_of=exchange_now())
+    assert window.books == (fresh,)
+    assert window.book_continuous and window.trade_continuous
+    assert [trade.trade_id for trade in window.trades] == ["real-offset"]
+
+    exchange_available = False
+    local = _at(100)
+    _trade(collector, "clock-lost", 700, 100)
+    assert not collector.snapshot(_SYMBOL, local, exchange_as_of=_at(770)).books
+
+    exchange_available = True
+    local = _at(200)
+    _trade(collector, "before-new-fence", 790, 180)
+    _trade(collector, "after-new-fence", 890, 240)
+    local = _at(300)
+    window = collector.snapshot(_SYMBOL, local, exchange_as_of=exchange_now())
+    assert [trade.trade_id for trade in window.trades] == ["after-new-fence"]
     assert not window.trade_continuous
 
 

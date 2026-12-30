@@ -92,6 +92,45 @@ def test_fixed_samples_dedupe_trades_and_create_stable_bracket() -> None:
     assert result == evaluate_orderbook(replay, parameters)
 
 
+@pytest.mark.parametrize("lead_ms", [-650, 650])
+def test_verified_exchange_time_keeps_signal_identity_and_local_expiry(lead_ms: int) -> None:
+    context = _context()
+    offset = timedelta(milliseconds=lead_ms)
+    exchange_as_of = _NOW + offset
+    books = tuple(
+        book.model_copy(update={"exchange_time": book.received_at + offset})
+        for book in context.books
+    )
+    trades = tuple(
+        trade.model_copy(update={"exchange_time": trade.observed_at + offset})
+        for trade in context.trades
+    )
+    verified = context.model_copy(
+        update={
+            "exchange_as_of": exchange_as_of,
+            "book": books[-1],
+            "books": books,
+            "trades": trades,
+        }
+    )
+    decision = evaluate_orderbook(verified, OrderbookParameters())
+    assert decision.status is StrategyStatus.READY
+    assert decision.features["book_age_ms"] == decision.features["book_receive_age_ms"] == 0
+    assert decision.features["trade_age_ms"] == 500
+    assert decision.features["book_clock_synced"] is True
+    assert decision.evaluated_at == _NOW
+    assert decision.expires_at == _NOW + timedelta(seconds=2)
+    assert decision.setup_id is not None and exchange_as_of.isoformat() in decision.setup_id
+
+    for advance in ("as_of", "exchange_as_of"):
+        stale = verified.model_copy(
+            update={
+                advance: getattr(verified, advance) + timedelta(milliseconds=501),
+            }
+        )
+        assert evaluate_orderbook(stale, OrderbookParameters()).reason_codes == ("BOOK_STALE",)
+
+
 def test_book_uses_notional_and_only_first_ten_levels() -> None:
     context = _context()
     latest = _book(0, bid="90", ask="110", qty="2")

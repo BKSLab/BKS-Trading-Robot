@@ -800,11 +800,24 @@ class TradingJournalRepository(TradingJournalRepositoryPort):
             return False
         book_exchange_at = datetime.fromisoformat(exchange_stamp)
         book_received_at = datetime.fromisoformat(receive_stamp)
+        exchange_as_of_text = durable.provenance.get("book_exchange_as_of")
+        exchange_as_of = raw.evaluated_at
+        orderbook_signal_at = book_exchange_at
+        if exchange_as_of_text is not None:
+            if (
+                not isinstance(exchange_as_of_text, str)
+                or row.audit_metadata.get("strategy_book_exchange_as_of") != exchange_as_of_text
+                or row.audit_metadata.get("strategy_book_exchange_at") != exchange_stamp
+                or row.audit_metadata.get("strategy_book_received_at") != receive_stamp
+            ):
+                return False
+            exchange_as_of = datetime.fromisoformat(exchange_as_of_text)
+            orderbook_signal_at = book_received_at
         max_age = timedelta(seconds=guard.max_market_age_seconds)
         if (
-            not timedelta(0) <= raw.evaluated_at - book_exchange_at <= max_age
+            not timedelta(0) <= exchange_as_of - book_exchange_at <= max_age
             or not timedelta(0) <= raw.evaluated_at - book_received_at <= max_age
-            or (raw.strategy_id == "orderbook_imbalance" and book_exchange_at != signal_at)
+            or (raw.strategy_id == "orderbook_imbalance" and orderbook_signal_at != signal_at)
         ):
             return False
         persisted = SpotOrderRequest.model_validate(row.proposal)
