@@ -24,7 +24,7 @@ jobs:
       - run: ruff check .
       - run: mypy
       # testcontainers использует Docker раннера (доступен на ubuntu-latest)
-      - run: pytest tests -x -q
+      - run: python -m pytest tests -x -q
 
   frontend:
     runs-on: ubuntu-latest

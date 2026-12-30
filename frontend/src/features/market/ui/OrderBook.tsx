@@ -16,12 +16,13 @@ function levelsWithDepth(levels: readonly Level[], depth: number) {
 }
 
 function BookSide({ levels, side, symbol }: { levels: ReturnType<typeof levelsWithDepth>; side: "bid" | "ask"; symbol: MarketSymbol }) {
+  const captionId = useId();
   const total = Number(levels.at(-1)?.cumulative ?? "0");
   const base = symbol.replace("USDT", "");
   return (
-    <div className="min-w-0 overflow-x-auto">
+    <div tabIndex={0} role="region" aria-labelledby={captionId} className="min-w-0 overflow-x-auto">
       <table className="w-full text-right text-xs">
-        <caption className={`py-2 text-left font-semibold ${side === "bid" ? "text-positive" : "text-negative"}`}>
+        <caption id={captionId} className={`py-2 text-left font-semibold ${side === "bid" ? "text-positive" : "text-negative"}`}>
           {side === "bid" ? "Покупатели · BID ↓" : "Продавцы · ASK ↑"}
           <span className="sr-only"> {symbol}, {levels.length} уровней</span>
         </caption>
