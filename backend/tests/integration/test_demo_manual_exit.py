@@ -123,13 +123,16 @@ async def _buy(env, *, dust=False, protected=False):
 
 
 @pytest.mark.parametrize("dust", [False, True], ids=["full-close", "dust-stays-open"])
+@pytest.mark.parametrize("scoped", [False, True], ids=["bulk", "exact-cycle"])
 async def test_demo_close_allocates_floor_of_owned_net_qty_and_projects_actual_fills(
-    demo_exit, dust
+    demo_exit, dust, scoped
 ):
     env = demo_exit
     entry = await _buy(env, dust=dust)
     response = await close_positions(
-        ClosePositionsCommand(confirmed=True),
+        ClosePositionsCommand(
+            confirmed=True, cycle_id=f"tc-{entry.order_link_id}" if scoped else None
+        ),
         type("Admin", (), {"username": "demo-test"})(),
         env.close,
         "close",

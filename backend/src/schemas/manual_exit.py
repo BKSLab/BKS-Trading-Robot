@@ -12,6 +12,9 @@ class ClosePositionsCommand(BaseModel):
     confirmed: Literal[True] = Field(
         description="Explicit confirmation for this paper/demo close command."
     )
+    cycle_id: str | None = Field(
+        default=None, min_length=1, max_length=128, description="Optional exact owned cycle."
+    )
 
 
 class ClosePositionItem(BaseModel):

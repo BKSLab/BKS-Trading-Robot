@@ -632,6 +632,16 @@ class AutopilotExecutionAdapter:
                 "protection_order_ids": status.protection_order_ids,
             }
             if exit_reason:
+                if not fresh and stop_journal.intent.status not in _INTERNAL_TERMINAL:
+                    return AutopilotObservation(
+                        "waiting",
+                        cycle_id,
+                        RiskRejectionReason.STALE_MARKET_DATA,
+                        {
+                            **metadata,
+                            "exit_preflight_rejection": RiskRejectionReason.STALE_MARKET_DATA,
+                        },
+                    )
                 cancellation = await protection.cancel_for_exit(
                     entry.intent.order_link_id, quantity_step=step, actor="autopilot"
                 )

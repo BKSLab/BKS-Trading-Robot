@@ -762,20 +762,28 @@ class TradingService:
         else:
             instrument = await self._load_instrument(request.symbol)
         ticker = self._market_state.ticker(request.symbol)
+        market_checked_at = self._utc_now()
+        ticker_age = market_checked_at - ticker.observed_at if ticker is not None else None
         market_data_fresh = (
             not self._market_state.is_stale(request.symbol)
-            and ticker is not None
-            and timedelta(0) <= now - ticker.observed_at <= self._data_max_age
+            and ticker_age is not None
+            and timedelta(0) <= ticker_age <= self._data_max_age
         )
         if not market_data_fresh:
             await self._reject(
                 RiskRejectionReason.STALE_MARKET_DATA,
                 f"Market data for {request.symbol} is stale or missing.",
-                {"symbol": request.symbol, "ticker_present": ticker is not None},
+                {
+                    "symbol": request.symbol,
+                    "ticker_present": ticker is not None,
+                    "ticker_age_ms": ticker_age / timedelta(milliseconds=1)
+                    if ticker_age is not None
+                    else None,
+                },
                 request.symbol,
             )
         await self._check_admission(request, instrument=instrument, fee_rate=None)
-        private_stream_healthy = self._verify_private_stream(now)
+        private_stream_healthy = self._verify_private_stream(self._utc_now())
         if fast is None:
             balances, estimated_fee = await self._verify_balances(request.symbol, fee_capture)
         else:

@@ -599,6 +599,10 @@ class ManualExitService:
                 reason = (
                     error.reason if isinstance(error, RiskCheckRejected) else type(error).__name__
                 )
+                if isinstance(error, DomainValidationError):
+                    logger.warning(
+                        "Owned exit validation refused (cycle_id=%s): %s", cycle_id, error
+                    )
                 outcome = await self._reject_or_replay(command_id, cycle_id, reason)
                 if isinstance(outcome, CloseItem):
                     items.append(outcome)

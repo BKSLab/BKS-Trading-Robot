@@ -50,7 +50,11 @@ async def close_positions(
     ],
 ) -> ClosePositionsResponse:
     result = await service.close(
-        idempotency_key, actor=admin.username, correlation_id=get_correlation_id()
+        idempotency_key,
+        actor=admin.username,
+        correlation_id=get_correlation_id(),
+        cycle_id=command.cycle_id,
+        retry_preflight_failures=command.cycle_id is not None,
     )
     return ClosePositionsResponse(
         environment=service.environment,

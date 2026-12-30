@@ -353,6 +353,22 @@ def _assert_rejected_before_network(
     assert journal.risk_events[-1]["reason"] == reason
 
 
+async def test_ticker_received_during_clock_verification_is_fresh():
+    events: list[str] = []
+    tick_at = NOW + timedelta(milliseconds=200)
+    market = _FakeMarketState(ticker=_ticker(tick_at))
+    clock = [NOW]
+
+    class TimeSync(_FakeTimeSync):
+        async def verify(self) -> None:
+            clock[0] = tick_at
+
+    service = _service(events, market_state=market, time_sync=TimeSync())
+    service._utc_now = lambda: clock[0]
+    intent = await service.prepare_order(_request(), actor="test", idempotency_key="clock-refresh")
+    assert intent.status == InternalOrderStatus.PENDING_SUBMISSION
+
+
 # --- Идемпотентность / replay ---
 
 
@@ -740,8 +756,10 @@ def test_spot_ws_ticker_uses_fresh_orderbook_quote_for_slippage(side, expected) 
     cache = Mock(spec=MarketStateCache)
     cache.book_is_stale.return_value = False
     cache.book_snapshot.return_value = OrderBook(
-        symbol="BTCUSDT", bids=[BookLevel(price="59000", qty="1")],
-        asks=[BookLevel(price="61000", qty="1")], received_at=NOW,
+        symbol="BTCUSDT",
+        bids=[BookLevel(price="59000", qty="1")],
+        asks=[BookLevel(price="61000", qty="1")],
+        received_at=NOW,
     )
     service = _service([], market_state=cache)
     order = SpotOrderRequest(
@@ -756,8 +774,10 @@ def test_slippage_does_not_use_old_or_future_orderbook_when_ticker_has_no_quote(
     cache = Mock(spec=MarketStateCache)
     cache.book_is_stale.return_value = False
     cache.book_snapshot.return_value = OrderBook(
-        symbol="BTCUSDT", bids=[BookLevel(price="59000", qty="1")],
-        asks=[BookLevel(price="61000", qty="1")], received_at=NOW + timedelta(seconds=offset),
+        symbol="BTCUSDT",
+        bids=[BookLevel(price="59000", qty="1")],
+        asks=[BookLevel(price="61000", qty="1")],
+        received_at=NOW + timedelta(seconds=offset),
     )
     service = _service([], market_state=cache)
     order = SpotOrderRequest(
