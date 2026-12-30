@@ -3,7 +3,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, DateTime, Index, Numeric, String
+from sqlalchemy import CheckConstraint, DateTime, Index, Numeric, String, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.db.base import Base
@@ -54,6 +54,9 @@ class TradingControlRecord(Base):
     entries_paused: Mapped[bool] = mapped_column(
         nullable=False, doc="Block new BUY submissions.", comment="Does not cancel or sell."
     )
+    operator_paused: Mapped[bool] = mapped_column(server_default=false(), nullable=False)
+    autopilot_paused: Mapped[bool] = mapped_column(server_default=false(), nullable=False)
+    position_pause_iteration_id: Mapped[str | None] = mapped_column(String(64))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

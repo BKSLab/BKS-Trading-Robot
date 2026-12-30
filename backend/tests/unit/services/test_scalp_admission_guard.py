@@ -234,6 +234,15 @@ async def test_fast_admission_uses_background_account_and_checks_claim_version(
     assert len(env.gateway.submitted) == (0 if change_before_post else 1)
     env.service._account_gateway.balances.assert_not_awaited()
     env.service._account_gateway.fee_rate.assert_not_awaited()
+    trace = env.journal.audit_entries[-1]["payload"]
+    assert trace["admission_ms"]["transport_journal_check"] >= 0
+    if change_before_post == "wallet":
+        assert trace["outcome"] == "guard_rejected"
+        assert trace["post_started_at"] is None
+        assert trace["risk_journal_version"] == 7
+        assert trace["claim_journal_version"] == 9
+        assert trace["transport_journal_version"] == 10
+        assert trace["journal_revision_checked_at"] == NOW.isoformat()
 
 
 async def test_window_deadline_blocks_legacy_ioc_at_final_transport_guard(env):

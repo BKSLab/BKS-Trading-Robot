@@ -959,6 +959,12 @@ async def test_orderbook_watcher_follows_review_and_drains_after_stop(
         ("expired", "admission_expired"),
         ("no_fill", "ioc_no_fill"),
         ("local_only", "terminal_no_exchange_proof"),
+        ("preflight_rejected", "entry_pre_post_rejected"),
+        ("preflight_deferred", "terminal_no_exchange_proof"),
+        ("guard_rejected", "entry_pre_post_rejected"),
+        ("guard_has_post", "terminal_no_exchange_proof"),
+        ("other_signal", "terminal_no_exchange_proof"),
+        ("post_outcome_unknown", "ioc_submission_outcome_unknown"),
     ],
 )
 async def test_orderbook_watcher_reports_why_no_cycle_was_accepted(
@@ -968,7 +974,7 @@ async def test_orderbook_watcher_reports_why_no_cycle_was_accepted(
     payload = book_status_payload()
     item = payload["iterations"][0]
     item.update(status="skipped", trade_cycle_id=None)
-    is_ioc = case in {"no_fill", "local_only"}
+    is_ioc = case not in {"no_trade", "expired"}
     item["reason_codes"] = ["entry_terminal_without_fills"] if is_ioc else ["PROPOSAL_EXPIRED"]
     if not is_ioc:
         item["order_intent_id"] = None
@@ -978,26 +984,65 @@ async def test_orderbook_watcher_reports_why_no_cycle_was_accepted(
     order = {
         "intent_id": "intent-1",
         "order_link_id": link,
-        "status": "CANCELED",
+        "status": "CANCELED" if case == "no_fill" else "REJECTED",
         "request": item["proposal"],
         "confirmed_filled_qty": "0",
         "executions_complete": True,
-        "order": None
-        if case == "local_only"
-        else {
+        "order": {
             "environment": "demo",
             "order_link_id": link,
-            "order_id": "cancelled-ioc",
+            "order_id": "cancelled-ioc" if case == "no_fill" else None,
             "symbol": "ETHUSDT",
             "side": "Buy",
-            "status": "CANCELED",
+            "status": "CANCELED" if case == "no_fill" else "REJECTED",
             "filled_qty": "0",
         },
     }
-    login_calls = order_reads = 0
+    at = "2026-03-17T06:00:00+00:00"
+    events = []
+    if case in {"preflight_rejected", "preflight_deferred"}:
+        events.append(
+            {
+                "action": f"submission.{case}",
+                "created_at": at,
+                "payload": {
+                    "environment": "demo",
+                    "intent_id": "intent-1",
+                    "reason": "PROPOSAL_EXPIRED",
+                    "retryable": case == "preflight_deferred",
+                },
+            }
+        )
+    if case in {"guard_rejected", "guard_has_post", "other_signal", "post_outcome_unknown"}:
+        events.append(
+            {
+                "action": "submission.scalp_ioc",
+                "created_at": at,
+                "payload": {
+                    "environment": "demo",
+                    "intent_id": "intent-1",
+                    "order_link_id": link,
+                    "iteration_id": item["iteration_id"],
+                    "signal_id": "other" if case == "other_signal" else item["iteration_id"],
+                    "symbol": item["symbol"],
+                    "outcome": "unknown" if case == "post_outcome_unknown" else "guard_rejected",
+                    "code": "BALANCE_UNVERIFIED",
+                    "post_started_at": at
+                    if case in {"guard_has_post", "post_outcome_unknown"}
+                    else None,
+                    "outbox_claimed_at": at,
+                    "journal_revision_checked_at": at,
+                    "risk_journal_version": 391,
+                    "claim_journal_version": 393,
+                    "transport_journal_version": 394,
+                    "admission_ms": {"transport_journal_check": 2.5},
+                },
+            }
+        )
+    login_calls = order_reads = audit_reads = 0
 
     def handler(request):
-        nonlocal login_calls, order_reads
+        nonlocal login_calls, order_reads, audit_reads
         path = request.url.path
         if path == "/api/v1/auth/login":
             login_calls += 1
@@ -1013,6 +1058,10 @@ async def test_orderbook_watcher_reports_why_no_cycle_was_accepted(
             return httpx.Response(
                 200, json={"environment": "demo", "item": order, "fills": [], "trade_cycle": None}
             )
+        if path == "/api/v1/events":
+            audit_reads += 1
+            assert request.url.params["limit"] == "100"
+            return httpx.Response(200, json={"environment": "demo", "items": events})
         raise AssertionError(path)
 
     application(handler)
@@ -1022,6 +1071,117 @@ async def test_orderbook_watcher_reports_why_no_cycle_was_accepted(
     assert evidence["observation_outcome"] == outcome
     assert login_calls == 2 and clock.seconds == 2
     assert order_reads == int(is_ioc)
+    assert audit_reads == int(is_ioc and case != "no_fill")
+    if is_ioc:
+        result = evidence["ioc_outcomes"][item["iteration_id"]]
+        assert evidence["ioc_outcome_counts"] == {result["ioc_outcome"]: 1}
+        if case == "guard_rejected":
+            assert result["stage"] == "final_guard"
+            assert result["reason"] == "BALANCE_UNVERIFIED"
+            assert result["evidence"] == {
+                "outbox_claimed_at": at,
+                "journal_revision_checked_at": at,
+                "journal_revision_check_ms": 2.5,
+                "risk_journal_version": 391,
+                "claim_journal_version": 393,
+                "transport_journal_version": 394,
+            }
+        if case == "preflight_rejected":
+            assert result["stage"] == "outbox_preflight"
+            assert result["reason"] == "PROPOSAL_EXPIRED"
+
+
+@pytest.mark.parametrize("resolution", ["deadline", "canceled", "already_acknowledged"])
+async def test_orderbook_watcher_records_unacknowledged_post_while_monitoring(
+    tmp_path, clock, application, resolution
+):
+    args = arguments(tmp_path, watch_seconds=3)
+    pending = book_status_payload()
+    item = pending["iterations"][0]
+    item.update(status="monitoring", trade_cycle_id=None, reason_codes=[])
+    resolved = deepcopy(pending)
+    resolved["iterations"][0].update(
+        status="skipped", reason_codes=["entry_terminal_without_fills"]
+    )
+    signal_id, link = item["iteration_id"], item["metadata"]["order_link_id"]
+    attempted_at = item["decision"]["as_of"]
+    event = {
+        "action": "submission.scalp_ioc",
+        "payload": {
+            "environment": "demo",
+            "intent_id": item["order_intent_id"],
+            "order_link_id": link,
+            "iteration_id": signal_id,
+            "signal_id": signal_id,
+            "symbol": item["symbol"],
+            "outcome": "unknown",
+            "code": "TransportError",
+            "post_started_at": attempted_at,
+        },
+    }
+    audit_reads = []
+
+    def handler(request):
+        path = request.url.path
+        if path == "/api/v1/auth/login":
+            return httpx.Response(200, json={"csrf_token": "fixture-csrf"})
+        assert request.method == "GET"
+        terminal = resolution == "canceled" and clock.seconds >= 2
+        if path == "/api/v1/autopilot":
+            return httpx.Response(200, json=resolved if terminal else pending)
+        if path == "/api/v1/account/balances":
+            return httpx.Response(200, json=balances_payload(after=False))
+        if path == "/api/v1/events":
+            assert request.url.params["limit"] == "100"
+            audit_reads.append(clock.seconds)
+            assert json.loads(args.output.read_text()).get("ioc_outcomes", {}) == {}
+            items = [event] if clock.seconds >= 1 else []
+            return httpx.Response(200, json={"environment": "demo", "items": items})
+        if path == f"/api/v1/orders/{link}":
+            if resolution != "already_acknowledged" and clock.seconds == 2:
+                previous = json.loads(args.output.read_text())["ioc_outcomes"][signal_id]
+                assert previous["ioc_outcome"] == "post_outcome_unknown"
+                assert previous["post_started_at"] == attempted_at
+            exchange = (
+                {
+                    "environment": "demo",
+                    "order_link_id": link,
+                    "order_id": "reconciled-ioc",
+                    "symbol": item["symbol"],
+                    "side": "Buy",
+                    "status": "CANCELED" if terminal else "ACKNOWLEDGED",
+                    "filled_qty": "0",
+                }
+                if terminal or resolution == "already_acknowledged"
+                else None
+            )
+            order = {
+                "intent_id": item["order_intent_id"],
+                "order_link_id": link,
+                "status": exchange["status"] if exchange else "UNKNOWN_SUBMISSION",
+                "request": item["proposal"],
+                "confirmed_filled_qty": "0",
+                "executions_complete": True,
+                "order": exchange,
+            }
+            return httpx.Response(
+                200, json={"environment": "demo", "item": order, "fills": [], "trade_cycle": None}
+            )
+        raise AssertionError(path)
+
+    application(handler)
+    assert await run(args) == (2 if resolution == "canceled" else 3)
+    report = json.loads(args.output.read_text())
+    if resolution == "already_acknowledged":
+        assert audit_reads == []
+        assert report["ioc_outcomes"] == {}
+        return
+    assert audit_reads == [0, 1]
+    expected = "no_fill" if resolution == "canceled" else "post_outcome_unknown"
+    assert report["ioc_outcome_counts"] == {expected: 1}
+    assert report["ioc_outcomes"][signal_id]["ioc_outcome"] == expected
+    outcome = "ioc_no_fill" if resolution == "canceled" else "observation_deadline"
+    assert report["observation_outcome"] == outcome
 
 
 def scalp_resume_report(args, clock):

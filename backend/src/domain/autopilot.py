@@ -58,6 +58,8 @@ def autopilot_configuration_hash(policy: dict[str, Any], analysis_configuration_
         settings.pop("selection_review_seconds")
     if settings.get("all_strategy_demo") is False:
         settings.pop("all_strategy_demo")
+    if settings.get("eth_demo_15_enabled") is False:
+        settings.pop("eth_demo_15_enabled")
     if settings.get("strategy_config_hash") is None:
         settings.pop("strategy_config_hash", None)
     scalp = settings.get("scalp")

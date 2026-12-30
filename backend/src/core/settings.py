@@ -493,11 +493,30 @@ class Settings:
                 "Autopilot requires real DEMO tracked pairs, sufficient position slots, "
                 "enabled execution, ETHUSDT and LLM for llm mode, and no observation."
             )
+        if self.autopilot.eth_demo_15_enabled and (
+            self.risk.risk_max_order_notional != 10
+            or self.risk.risk_max_open_positions != 1
+            or self.risk.risk_max_daily_loss != 1
+            or self.risk.risk_quote_asset != "USDT"
+            or self.strategies.for_symbol("ETHUSDT").active != ("orderbook_imbalance",)
+            or self.strategies.for_symbol("ETHUSDT").observe_legacy
+        ):
+            raise ValueError(
+                "The 15 USDT ETH DEMO experiment requires only orderbook_imbalance, "
+                "the 10 USDT general order limit, one position and a 1 USDT daily loss limit."
+            )
         if self.app.preview_mode and (
             self.bybit.trading_mode != TradingMode.PAPER
             or self.db.postgres_db != "bks_trading_preview"
         ):
             raise ValueError("Preview requires paper mode and the isolated bks_trading_preview DB.")
+
+    @property
+    def verified_eth_demo_entry_max_order_notional(self) -> Decimal | None:
+        """Risk cap for the opted-in, journal-verified ETH DEMO entries."""
+        if self.autopilot.eth_demo_15_enabled:
+            return self.autopilot.max_entry_notional
+        return None
 
 
 @lru_cache

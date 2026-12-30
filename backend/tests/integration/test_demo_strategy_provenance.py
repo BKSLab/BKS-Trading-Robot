@@ -1,10 +1,13 @@
-"""Verify third-window strategy entry provenance against isolated PostgreSQL journals."""
+"""Verify selected-window strategy entry provenance against isolated PostgreSQL journals."""
 
 from dataclasses import replace
 from datetime import timedelta
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import select
+from src.core.autopilot_settings import AutopilotSettings
+from src.core.strategy_settings import strategy_configuration_hash
 from src.db.models.autopilot import AutopilotControlRecord, AutopilotIterationRecord
 from src.db.models.operations import TradingControlRecord
 from src.db.models.strategy_evaluations import StrategyEvaluationRecord
@@ -23,8 +26,13 @@ from tests.unit.services.test_demo_strategy_execution import setup as setup
 
 
 @pytest.mark.parametrize(
-    ("strategy", "skew_ms"),
-    [("pullback", 0), ("orderbook_imbalance", 0), ("orderbook_imbalance", 650)],
+    ("strategy", "skew_ms", "eth_demo_15"),
+    [
+        ("pullback", 0, False),
+        ("orderbook_imbalance", 0, False),
+        ("orderbook_imbalance", 650, False),
+        ("orderbook_imbalance", 0, True),
+    ],
 )
 async def test_exact_ready_setup_required_for_selected_window(
     db_session,
@@ -33,10 +41,24 @@ async def test_exact_ready_setup_required_for_selected_window(
     monkeypatch,
     strategy,
     skew_ms,
+    eth_demo_15,
 ):
     signal, policy, research = setup
     raw = signal.evaluation.model_copy(update={"strategy_id": strategy})
     signal = replace(signal, evaluation=raw)
+    if eth_demo_15:
+        digest = strategy_configuration_hash(research, policy.scalp, Decimal("15"))
+        policy = AutopilotSettings.model_validate(
+            policy.model_dump(mode="json")
+            | {
+                "eth_demo_15_enabled": True,
+                "max_run_seconds": 3600,
+                "target_notional": "15",
+                "max_entry_notional": "15",
+                "strategy_config_hash": digest,
+            }
+        )
+        signal = replace(signal, config_hash=digest)
     exchange_as_of = None
     book_exchange_at = signal.signal_at
     book_received_at = NOW
@@ -74,9 +96,10 @@ async def test_exact_ready_setup_required_for_selected_window(
         utc_now=lambda: now,
         strategy_policy=research,
     )
-    started = now - timedelta(minutes=61)
+    window_index = 1 if eth_demo_15 else 2
+    started = now - timedelta(minutes=30 * window_index + 1)
     windows = []
-    for index in range(3):
+    for index in range(window_index + 1):
         boundary = started + timedelta(minutes=30 * index)
         windows.append(
             {
@@ -111,7 +134,7 @@ async def test_exact_ready_setup_required_for_selected_window(
             scheduled_at=now,
             created_at=now,
             updated_at=now,
-            metadata={"selection_window_index": 2},
+            metadata={"selection_window_index": window_index},
         )
     )
     iteration = await service._record_watch_signal(iteration, policy, config, signal)
@@ -119,6 +142,8 @@ async def test_exact_ready_setup_required_for_selected_window(
     request = SpotOrderRequest.model_validate(iteration.proposal).model_copy(
         update={"order_link_id": order_link_id_for(iteration.idempotency_key)}
     )
+    if eth_demo_15:
+        assert 10 < request.qty * request.price <= 15
     journal = TradingJournalRepository(db_session)
     journal.expected_autopilot_configuration_hash = service.configuration_hash
     assert not await journal.scalp_signal_proven(request)
@@ -162,7 +187,7 @@ async def test_exact_ready_setup_required_for_selected_window(
     for change in (
         {"strategy_setup_id": "unrelated"},
         {"strategy_signal_at": (signal.signal_at - timedelta(milliseconds=1)).isoformat()},
-        {"selection_window_index": 1},
+        {"selection_window_index": window_index - 1},
     ):
         row.audit_metadata = original | change
         await db_session.commit()
@@ -171,7 +196,7 @@ async def test_exact_ready_setup_required_for_selected_window(
     control = await db_session.get(AutopilotControlRecord, "demo")
     other = windows[-1] | {"picks": [{"symbol": policy.symbol, "strategy": "microtrend"}]}
     control.configuration = config | {
-        "selection_windows": [*windows[:2], other],
+        "selection_windows": [*windows[:-1], other],
         "hour_selection": other,
     }
     await db_session.commit()

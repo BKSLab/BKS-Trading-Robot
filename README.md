@@ -486,6 +486,19 @@ backend применяет при запуске. Ошибка `DEMO admission i
 Подтверждённый IOC без исполнения и час без сигнала остаются в отчёте как
 отдельные исходы с открытой приёмкой исполнения.
 
+Для часового эксперимента на 15 USDT добавьте `docker-compose.scalp-eth-15-demo.yml`
+после `docker-compose.demo.yml`, `docker-compose.hour-selection.yml`,
+`docker-compose.strategies-demo.yml` и `docker-compose.scalp-eth-demo.yml` именно
+в этом порядке. Лимит 15 USDT применяется к входам ETHUSDT по `orderbook_imbalance`,
+подтверждённым журналом текущего Bybit DEMO-прогона. Общий лимит заявки остаётся
+10 USDT. Срок сигнала составляет 2 с, возраст стакана ограничен 500 мс.
+
+Перед запуском в ответе `GET /api/v1/autopilot` проверьте `policy.eth_demo_15_enabled`
+со значением `true` и лимиты `target_notional` и `max_entry_notional` по 15 USDT. В
+`GET /api/v1/system/status` проверьте `limits.verified_eth_demo_entry_max_order_notional`
+15 USDT, `max_order_notional` 10 USDT, `max_open_positions` 1 и `max_daily_loss`
+1 USDT.
+
 ## Проверки
 
 В `backend` создайте виртуальное окружение и установите зависимости из

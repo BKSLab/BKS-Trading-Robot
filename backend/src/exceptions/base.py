@@ -44,6 +44,12 @@ class DomainValidationError(DomainError):
     status_code = 422
 
 
+class EntriesPausedError(DomainValidationError):
+    """A durable entry pause blocked preparation of a new BUY."""
+
+    reason = "ENTRIES_PAUSED"
+
+
 class InvalidOrderTransitionError(DomainError):
     """Недопустимый переход конечного автомата ордера.
 

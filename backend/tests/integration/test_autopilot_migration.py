@@ -80,11 +80,13 @@ def test_autopilot_migration_upgrade_downgrade(postgres_url):
 
             assert await version() == (0, None)
             await connection.execute(
-                "INSERT INTO trading_control_state VALUES ('paper', true, now())"
+                "INSERT INTO trading_control_state (environment, entries_paused, updated_at) "
+                "VALUES ('paper', true, now())"
             )
             assert await version() == (0, None)
             await connection.execute(
-                "INSERT INTO trading_control_state VALUES ('demo', false, now())"
+                "INSERT INTO trading_control_state (environment, entries_paused, updated_at) "
+                "VALUES ('demo', false, now())"
             )
             assert await version() == (1, None)
             await connection.execute(
@@ -100,6 +102,32 @@ def test_autopilot_migration_upgrade_downgrade(postgres_url):
                 "UPDATE private_stream_events SET processed_at=now() WHERE event_key='wallet:test'"
             )
             assert await version() == (3, None)
+            await connection.execute("""
+                INSERT INTO trading_audit (actor, action, payload, created_at)
+                SELECT 'autopilot', 'trading.pause', '{"environment":"demo"}', updated_at
+                FROM trading_control_state WHERE environment = 'demo'
+                """)
+            await connection.execute("""
+                INSERT INTO autopilot_controls
+                    (environment, enabled, status, run_id,
+                     max_completed_cycles, configuration, version)
+                VALUES ('demo', false, 'paused', 'prior-run', 1, '{}', 0)
+                """)
+        finally:
+            await connection.close()
+
+    async def verify_pause_sources():
+        connection = await asyncpg.connect(target.render_as_string(hide_password=False))
+        try:
+            rows = await connection.fetch("""
+                SELECT environment, entries_paused, operator_paused, autopilot_paused,
+                       position_pause_iteration_id
+                FROM trading_control_state ORDER BY environment
+                """)
+            assert [tuple(row) for row in rows] == [
+                ("demo", True, True, True, None),
+                ("paper", True, True, False, None),
+            ]
         finally:
             await connection.close()
 
@@ -137,6 +165,8 @@ def test_autopilot_migration_upgrade_downgrade(postgres_url):
         assert "reserved_amount >" in journal_guards["ck_strategy_selector_attempt_positive"]
         migrate("upgrade", "0025_demo_admission_revision")
         asyncio.run(verify_admission_revision())
+        migrate("upgrade", "0026_scoped_entry_pauses")
+        asyncio.run(verify_pause_sources())
         migrate("downgrade", "0024_strategy_evaluations")
         assert asyncio.run(schema()) == (journal_tables, journal_guards)
         migrate("downgrade", "0023_autopilot_scalp_symbols")

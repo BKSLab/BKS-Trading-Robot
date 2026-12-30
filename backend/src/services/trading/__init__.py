@@ -151,6 +151,7 @@ class TradingService:
         fast_admission: Callable[[str | None, datetime], Awaitable[AdmissionSnapshot]]
         | None = None,
         admission_version: Callable[[], Awaitable[int]] | None = None,
+        allow_verified_eth_demo_entry: bool = False,
         utc_now: UtcNow = system_utc_now,
     ) -> None:
         self._trading_gateway = trading_gateway
@@ -169,6 +170,7 @@ class TradingService:
         self._signing_clock = signing_clock
         self._fast_admission = fast_admission
         self._admission_version = admission_version
+        self._allow_verified_eth_demo_entry = allow_verified_eth_demo_entry
         self._claim_version: int | None = None
         self._claim_fee: tuple[str, str, _VerifiedFee] | None = None
         self._claim_instrument: Instrument | None = None
@@ -233,8 +235,7 @@ class TradingService:
                         correlation_id,
                     )
             context = await self._build_context(priced, opens_new_position=opens_entry)
-            await self._run_risk_check(context)
-            await self._verify_signal(priced)
+            await self._run_risk_check(context, priced)
             await self._check_admission(
                 priced, instrument=context.instrument, fee_rate=context.estimated_taker_fee
             )
@@ -308,8 +309,7 @@ class TradingService:
         )
         if opens_entry:
             context.open_positions = max(0, context.open_positions - 1)
-        await self._run_risk_check(context)
-        await self._verify_signal(priced)
+        await self._run_risk_check(context, priced)
         await self._check_admission(
             priced, instrument=context.instrument, fee_rate=context.estimated_taker_fee
         )
@@ -437,6 +437,7 @@ class TradingService:
 
                 async def before_fast_send() -> Callable[[bool], None] | None:
                     assert self._admission_version is not None
+                    revision_read_started = monotonic_ns()
                     try:
                         version = await self._admission_version()
                     except AppError as error:
@@ -444,8 +445,14 @@ class TradingService:
                             reason=RiskRejectionReason.BALANCE_UNVERIFIED,
                             detail="Risk journal could not be verified immediately before POST.",
                         ) from error
+                    finally:
+                        if self._timing:
+                            self._timing.finish("transport_journal_check", revision_read_started)
                     if version != self._claim_version:
                         if self._timing:
+                            self._timing.facts["journal_revision_checked_at"] = (
+                                self._utc_now().isoformat()
+                            )
                             self._timing.facts["transport_journal_version"] = version
                             self._timing.facts["claim_journal_version"] = self._claim_version
                         raise RiskCheckRejected(
@@ -1271,8 +1278,27 @@ class TradingService:
         await self._audit(actor, "place_order.replay", self._payload(request), correlation_id)
         return intent
 
-    async def _run_risk_check(self, context: RiskContext) -> None:
+    async def _run_risk_check(
+        self, context: RiskContext, request: SpotOrderRequest | None = None
+    ) -> None:
         """RiskManager → при отказе запись в risk_events и проброс исключения."""
+        limits = self._risk_manager.limits
+        verified_cap = limits.verified_eth_demo_entry_max_order_notional
+        if (
+            self._allow_verified_eth_demo_entry
+            and verified_cap is not None
+            and limits.max_order_notional < context.notional <= verified_cap
+            and self._environment == "demo"
+            and request is not None
+            and request.symbol == "ETHUSDT"
+            and request.side == OrderSide.BUY
+            and request.order_type == OrderType.LIMIT
+            and request.time_in_force == TimeInForce.IOC
+            and request.admission_guard is not None
+            and request.admission_guard.source == "scalp_v1"
+        ):
+            await self._verify_signal(request)
+            context.verified_eth_demo_entry = True
         try:
             self._risk_manager.check_new_order(context)
         except RiskCheckRejected as rejection:
@@ -1287,6 +1313,8 @@ class TradingService:
                 },
                 context.symbol,
             )
+        if request is not None and not context.verified_eth_demo_entry:
+            await self._verify_signal(request)
 
     def _diagnostics(self) -> dict[str, Any]:
         return self._timing.payload() if self._timing else {}

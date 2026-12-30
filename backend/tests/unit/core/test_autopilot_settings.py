@@ -10,6 +10,7 @@ from src.core.autopilot_settings import AutopilotSettings
 def test_defaults_are_disabled_and_bounded():
     policy = AutopilotSettings(_env_file=None)
     assert policy.enabled is False
+    assert policy.eth_demo_15_enabled is False
     assert policy.environment == "demo"
     assert policy.symbol == "ETHUSDT"
     assert policy.target_notional == Decimal("8")
@@ -134,6 +135,54 @@ def test_all_strategies_require_bounded_demo_with_model_reviews():
     ):
         with pytest.raises(ValidationError):
             _portfolio(**(options | override))
+
+
+def _eth_hour(**changes):
+    return _portfolio(
+        **{
+            "enabled": True,
+            "eth_demo_15_enabled": True,
+            "symbols": ["ETHUSDT"],
+            "watch_symbols": ["ETHUSDT"],
+            "max_positions": 1,
+            "all_strategy_demo": True,
+            "selection_mode": "llm",
+            "selection_review_seconds": 1800,
+            "target_notional": "15",
+            "max_entry_notional": "15",
+            **changes,
+        }
+    )
+
+
+def test_opted_in_eth_hour_roundtrips_with_its_explicit_cap(monkeypatch):
+    policy = _eth_hour()
+    assert policy.target_notional == policy.max_entry_notional == Decimal("15")
+    frozen = policy.model_dump(mode="json")
+    monkeypatch.setenv("AUTOPILOT_ETH_DEMO_15_ENABLED", "false")
+    assert AutopilotSettings.model_validate(frozen).eth_demo_15_enabled is True
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"eth_demo_15_enabled": False},
+        {"enabled": False},
+        {"max_entry_notional": "15.01"},
+        {"target_notional": "14.99"},
+        {"symbol": "BTCUSDT"},
+        {"symbols": ["BTCUSDT"]},
+        {"watch_symbols": ["BTCUSDT", "ETHUSDT"]},
+        {"max_positions": 2},
+        {"max_run_seconds": 7200},
+        {"cooldown_seconds": 29},
+        {"selection_review_seconds": 0},
+        {"all_strategy_demo": False},
+    ],
+)
+def test_eth_hour_cap_cannot_widen_to_another_policy(changes):
+    with pytest.raises(ValidationError):
+        _eth_hour(**changes)
 
 
 @pytest.mark.parametrize(

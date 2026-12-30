@@ -89,10 +89,11 @@ async def test_admin_can_start_pause_resume_stop_and_reads_persisted_run(autopil
         body = response.json()
         assert body["control"]["status"] == expected
         assert body["control"]["enabled"] == (expected == "running")
+        assert (await env.execution.entry_pause_reason() is None) == (expected == "running")
         run_id = run_id or body["control"]["run_id"]
         assert body["control"]["run_id"] == run_id
     assert env.execution.prepared == 1  # duplicate explicit start replays current run
-    assert env.execution.pauses == [False, True, False, True]
+    assert env.execution.pauses == [True, True]
     assert env.execution.creates == 0  # start itself never trades
     invalid_resume = await env.client.post("/api/v1/autopilot/resume", headers=headers)
     assert invalid_resume.status_code == 422

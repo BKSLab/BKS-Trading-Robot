@@ -113,6 +113,43 @@ def test_rounded_ioc_retains_strict_guard_and_original_flow_cutoff(setup, strate
 
 
 @pytest.mark.parametrize(
+    "entry,expected_quantity", [("3000.00", "0.00500"), ("3000.01", "0.00499")]
+)
+def test_eth_demo_15_rounds_down_to_largest_quantity_inside_cap(setup, entry, expected_quantity):
+    signal, policy, research = setup
+    policy = AutopilotSettings.model_validate(
+        policy.model_dump(mode="json")
+        | {
+            "eth_demo_15_enabled": True,
+            "max_run_seconds": 3600,
+            "target_notional": "15",
+            "max_entry_notional": "15",
+        }
+    )
+    instrument = signal.context.instrument.model_copy(
+        update={"tick_size": Decimal("0.01"), "base_precision": 5}
+    )
+    signal = replace(
+        signal,
+        context=signal.context.model_copy(
+            update={"instrument": instrument, "tick_size": instrument.tick_size}
+        ),
+        evaluation=signal.evaluation.model_copy(
+            update={
+                "strategy_id": "orderbook_imbalance",
+                "proposed_entry": Decimal(entry),
+                "proposed_stop": Decimal("2999.00"),
+                "proposed_target": Decimal("3010.00"),
+            }
+        ),
+    )
+    proposal, request = strategy_entry_request("iteration", signal, policy, research, NOW)
+    assert request.qty == Decimal(expected_quantity)
+    assert proposal.quote_notional == request.qty * request.price <= Decimal("15")
+    assert (request.qty + Decimal("0.00001")) * request.price > Decimal("15")
+
+
+@pytest.mark.parametrize(
     "changes,expected",
     [
         ({"max_order_qty": Decimal("0.0619")}, Decimal("0.061")),

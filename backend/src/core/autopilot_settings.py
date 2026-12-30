@@ -28,14 +28,15 @@ class AutopilotSettings(BaseSettings):
     hour_strategy_mode: HourStrategyMode = "selected"
     selection_review_seconds: int = Field(default=0, ge=0, le=1800)
     all_strategy_demo: bool = False
+    eth_demo_15_enabled: bool = False
     strategy_config_hash: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     signal_mode: Literal["llm", "scalp_shadow", "scalp_demo"] = "llm"
     scalp: ScalpSettings = Field(default_factory=ScalpSettings)
     interval_seconds: int = Field(default=300, ge=1, le=86400)
     poll_seconds: float = Field(default=2, gt=0, le=60, allow_inf_nan=False)
     cooldown_seconds: int = Field(default=300, ge=0, le=86400)
-    target_notional: Decimal = Field(default=Decimal("8"), gt=0, le=10, allow_inf_nan=False)
-    max_entry_notional: Decimal = Field(default=Decimal("10"), gt=0, le=10, allow_inf_nan=False)
+    target_notional: Decimal = Field(default=Decimal("8"), gt=0, le=15, allow_inf_nan=False)
+    max_entry_notional: Decimal = Field(default=Decimal("10"), gt=0, le=15, allow_inf_nan=False)
     max_positions: int = Field(default=1, ge=1, le=2)
     entry_timeout_seconds: int = Field(default=120, ge=1, le=300)
     max_hold_seconds: int = Field(default=1800, ge=1, le=3600)
@@ -148,6 +149,25 @@ class AutopilotSettings(BaseSettings):
             )
         if self.target_notional > self.max_entry_notional:
             raise ValueError("target_notional must not exceed max_entry_notional")
+        if self.eth_demo_15_enabled:
+            if (
+                not self.enabled
+                or not self.all_strategy_demo
+                or self.symbol != "ETHUSDT"
+                or self.trading_symbols != ("ETHUSDT",)
+                or self.watch_symbols != ("ETHUSDT",)
+                or self.max_run_seconds != 3600
+                or self.max_positions != 1
+                or self.cooldown_seconds < 30
+                or self.target_notional != 15
+                or self.max_entry_notional != 15
+            ):
+                raise ValueError(
+                    "The 15 USDT experiment requires enabled hourly ETHUSDT strategy DEMO, "
+                    "one position, at least 30s cooldown and target and cap both at 15 USDT"
+                )
+        elif self.max_entry_notional > 10:
+            raise ValueError("Autopilot entry cap above 10 USDT requires the ETH DEMO experiment")
         if self.max_cycle_dust_quote > self.max_total_dust_quote:
             raise ValueError("max_cycle_dust_quote must not exceed max_total_dust_quote")
         return self

@@ -9,6 +9,7 @@ import asyncio
 import json
 import os
 import time
+from collections import Counter
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, localcontext
@@ -25,15 +26,19 @@ from src.domain.autopilot import (
     configured_trade_strategies,
     configured_trade_symbols,
 )
+from src.domain.risk.risk_manager import RiskRejectionReason
 from src.domain.strategies.contracts import StrategyEvaluation, StrategyStatus, TradingStrategyId
 from src.domain.strategies.orderbook_imbalance import WINDOW, OrderbookParameters
 from src.services.demo_strategy_execution import trade_geometry
 from src.services.trading import order_link_id_for
+from src.services.trading.ioc_trace import IOC_SUBMISSION_AUDIT
 from src.services.trading.spot_exit import DemoNativeStopProtection
 
 BASE_ASSETS: dict[str, str] = {symbol: symbol.removesuffix("USDT") for symbol in SCALP_SYMBOLS}
 _START_READBACK_SECONDS = 45
 _ENTRY_TERMINAL = frozenset({"FILLED", "CANCELED", "REJECTED"})
+_IOC_AUDIT_LIMIT = 100
+_IOC_UNKNOWN_OUTCOMES = frozenset({"post_outcome_unknown", "submission_outcome_unknown"})
 type JsonObject = dict[str, Any]
 
 
@@ -763,47 +768,136 @@ def _orderbook_execution_evidence(
     }
 
 
-def _ioc_no_fill_evidence(item: JsonObject, payload: JsonObject) -> JsonObject:
-    try:
-        order = payload["item"]
-        exchange = order["order"]
-        link = order_link_id_for(item["idempotency_key"])
-        if (
-            payload["environment"] != "demo"
-            or payload["fills"] != []
-            or payload["trade_cycle"] is not None
-            or order["intent_id"] != item["order_intent_id"]
-            or order["order_link_id"] != link
-            or item["metadata"]["order_link_id"] != link
-            or order["status"] not in {"CANCELED", "REJECTED"}
-            or evidence_number(order["confirmed_filled_qty"]) != 0
-            or order["executions_complete"] is not True
-            or order["request"]["time_in_force"] != "IOC"
-            or order["request"]["admission_guard"] != item["proposal"]["admission_guard"]
-            or order["request"]["symbol"] != item["symbol"]
-        ):
-            raise ValueError
-        if exchange is not None and (
-            exchange["environment"] != "demo"
-            or exchange["order_link_id"] != link
-            or exchange["symbol"] != item["symbol"]
-            or exchange["side"] != "Buy"
-            or exchange["status"] not in {"CANCELED", "REJECTED"}
-            or evidence_number(exchange["filled_qty"]) != 0
-        ):
-            raise ValueError
-    except (KeyError, TypeError, ValueError, ArithmeticError) as error:
-        raise AcceptanceError("ioc_no_fill_evidence_incomplete") from error
+def _ioc_order_identity(item: JsonObject, payload: JsonObject) -> JsonObject:
+    order = payload["item"]
+    exchange = order["order"]
+    link = order_link_id_for(item["idempotency_key"])
+    if (
+        payload["environment"] != "demo"
+        or order["intent_id"] != item["order_intent_id"]
+        or order["order_link_id"] != link
+        or item["metadata"]["order_link_id"] != link
+        or order["request"]["time_in_force"] != "IOC"
+        or order["request"]["side"] != "Buy"
+        or order["request"]["admission_guard"] != item["proposal"]["admission_guard"]
+        or order["request"]["symbol"] != item["symbol"]
+    ):
+        raise ValueError
+    if exchange is not None and (
+        exchange["environment"] != "demo"
+        or exchange["order_link_id"] != link
+        or exchange["symbol"] != item["symbol"]
+        or exchange["side"] != "Buy"
+    ):
+        raise ValueError
     return {
         "signal_id": item["iteration_id"],
         "setup_id": item["metadata"].get("strategy_setup_id"),
         "intent_id": order["intent_id"],
         "order_link_id": link,
         "exchange_order_id": exchange.get("order_id") if exchange else None,
-        "ioc_outcome": "no_fill"
-        if exchange and exchange.get("order_id")
-        else "terminal_no_exchange_proof",
     }
+
+
+def _ioc_no_fill_evidence(item: JsonObject, payload: JsonObject) -> JsonObject:
+    try:
+        evidence = _ioc_order_identity(item, payload)
+        order = payload["item"]
+        exchange = order["order"]
+        if (
+            payload["fills"] != []
+            or payload["trade_cycle"] is not None
+            or order["status"] not in {"CANCELED", "REJECTED"}
+            or evidence_number(order["confirmed_filled_qty"]) != 0
+            or order["executions_complete"] is not True
+            or (
+                exchange is not None
+                and (
+                    exchange["status"] not in {"CANCELED", "REJECTED"}
+                    or evidence_number(exchange["filled_qty"]) != 0
+                )
+            )
+        ):
+            raise ValueError
+    except (KeyError, TypeError, ValueError, ArithmeticError) as error:
+        raise AcceptanceError("ioc_no_fill_evidence_incomplete") from error
+    evidence["ioc_outcome"] = (
+        "no_fill" if evidence["exchange_order_id"] else "terminal_no_exchange_proof"
+    )
+    return evidence
+
+
+def _ioc_local_evidence(
+    item: JsonObject, order: JsonObject, events: list[JsonObject]
+) -> JsonObject:
+    """Only a matching, positive journal record can prove a rejection before POST."""
+    preflight = {}
+    for event in events:
+        facts = event.get("payload") or {}
+        if facts.get("environment") != "demo" or facts.get("intent_id") != order["intent_id"]:
+            continue
+        action = event.get("action")
+        if action == "submission.preflight_rejected" and facts.get("retryable") is False:
+            reason = facts.get("reason")
+            if isinstance(reason, str) and reason in RiskRejectionReason.__members__:
+                preflight = {
+                    "ioc_outcome": "pre_post_rejected",
+                    "stage": "outbox_preflight",
+                    "reason": reason,
+                    "post_started_at": None,
+                    "outcome_at": timestamp(event.get("created_at")).isoformat(),
+                }
+        if action != IOC_SUBMISSION_AUDIT or (
+            facts.get("order_link_id") != order["order_link_id"]
+            or facts.get("signal_id") != order["signal_id"]
+            or facts.get("iteration_id") != order["signal_id"]
+            or facts.get("symbol") != item["symbol"]
+        ):
+            continue
+        if facts.get("outcome") == "unknown":
+            post = facts.get("post_started_at")
+            return {
+                "ioc_outcome": "post_outcome_unknown" if post else "submission_outcome_unknown",
+                "post_started_at": timestamp(post).isoformat() if post else None,
+            }
+        reason = facts.get("code")
+        if (
+            facts.get("outcome") == "guard_rejected"
+            and "post_started_at" in facts
+            and facts["post_started_at"] is None
+            and isinstance(reason, str)
+            and reason in RiskRejectionReason.__members__
+        ):
+            recorded: JsonObject = {
+                key: timestamp(facts[key]).isoformat()
+                for key in (
+                    "prepared_at",
+                    "outbox_claimed_at",
+                    "dispatch_at",
+                    "journal_revision_checked_at",
+                    "guard_at",
+                    "outcome_at",
+                )
+                if facts.get(key) is not None
+            }
+            for key in (
+                "risk_journal_version",
+                "claim_journal_version",
+                "transport_journal_version",
+            ):
+                if type(facts.get(key)) is int:
+                    recorded[key] = facts[key]
+            elapsed_ms = (facts.get("admission_ms") or {}).get("transport_journal_check")
+            if elapsed_ms is not None:
+                recorded["journal_revision_check_ms"] = float(evidence_number(elapsed_ms))
+            return {
+                "ioc_outcome": "pre_post_rejected",
+                "stage": "final_guard",
+                "reason": reason,
+                "post_started_at": None,
+                "evidence": recorded,
+            }
+    return preflight
 
 
 def scalp_execution_evidence(
@@ -1177,6 +1271,89 @@ async def run(args) -> int:
                 previous = result
                 await pause(args.poll_seconds)
 
+        async def observe_ioc(iterations: list[JsonObject], state: str) -> None:
+            ioc_outcomes = report.setdefault("ioc_outcomes", {})
+            local_audit = None
+
+            async def local_evidence(item: JsonObject, evidence: JsonObject) -> JsonObject:
+                nonlocal local_audit
+                if local_audit is None:
+                    audit = await read(f"/api/v1/events?limit={_IOC_AUDIT_LIMIT}", "ioc_audit")
+                    body = audit.json() if audit.status_code == 200 else {}
+                    local_audit = body.get("items", []) if body.get("environment") == "demo" else []
+                return _ioc_local_evidence(item, evidence, local_audit)
+
+            def count_outcomes() -> None:
+                report["ioc_outcome_counts"] = Counter(
+                    row["ioc_outcome"] for row in ioc_outcomes.values()
+                )
+
+            count_outcomes()
+            for item in iterations:
+                if (item.get("decision") or {}).get("strategy") != "orderbook_imbalance":
+                    continue
+                iteration_id = item["iteration_id"]
+                existing = ioc_outcomes.get(iteration_id, {}).get("ioc_outcome")
+                if item.get("trade_cycle_id") and existing in _IOC_UNKNOWN_OUTCOMES:
+                    del ioc_outcomes[iteration_id]
+                    count_outcomes()
+                    persist()
+                proposal = item.get("proposal") or {}
+                guard = proposal.get("admission_guard") or {}
+                monitoring = (
+                    item.get("status") == "monitoring"
+                    and item.get("action") == "buy"
+                    and item.get("order_intent_id")
+                    and not item.get("trade_cycle_id")
+                    and proposal.get("time_in_force") == "IOC"
+                    and guard.get("source") == "scalp_v1"
+                    and guard.get("signal_id") == iteration_id
+                )
+                terminal = item.get("status") == "skipped" and (
+                    "entry_terminal_without_fills" in item.get("reason_codes", ())
+                )
+                pending_evidence = existing in _IOC_UNKNOWN_OUTCOMES or (
+                    existing == "terminal_no_exchange_proof" and state in {"stopped", "completed"}
+                )
+                if not monitoring and not (terminal and (existing is None or pending_evidence)):
+                    continue
+                link = order_link_id_for(item["idempotency_key"])
+                result = await read(f"/api/v1/orders/{link}", "ioc_order")
+                if result.status_code != 200:
+                    if terminal:
+                        raise AcceptanceError("ioc_no_fill_evidence_incomplete")
+                    continue
+                order_payload = result.json()
+                if monitoring:
+                    evidence = _ioc_order_identity(item, order_payload)
+                    if evidence["exchange_order_id"] or order_payload["fills"]:
+                        if existing in _IOC_UNKNOWN_OUTCOMES:
+                            del ioc_outcomes[iteration_id]
+                            count_outcomes()
+                            persist()
+                        continue
+                    if (
+                        order_payload["item"]["status"] != "UNKNOWN_SUBMISSION"
+                        or existing in _IOC_UNKNOWN_OUTCOMES
+                    ):
+                        continue
+                    local = await local_evidence(item, evidence)
+                    if local.get("ioc_outcome") not in _IOC_UNKNOWN_OUTCOMES:
+                        continue
+                    evidence.update(local)
+                else:
+                    evidence = _ioc_no_fill_evidence(item, order_payload)
+                    if evidence["ioc_outcome"] == "terminal_no_exchange_proof":
+                        local = await local_evidence(item, evidence)
+                        if (
+                            order_payload["item"]["status"] == "REJECTED"
+                            or local.get("ioc_outcome") in _IOC_UNKNOWN_OUTCOMES
+                        ):
+                            evidence.update(local)
+                ioc_outcomes[iteration_id] = evidence
+                count_outcomes()
+                persist()
+
         async def observe_once(previous):
             current = await status()
             require_run(current)
@@ -1226,21 +1403,7 @@ async def run(args) -> int:
             )
             persist()
             if review:
-                ioc_outcomes = report.setdefault("ioc_outcomes", {})
-                for item in iterations:
-                    if (
-                        item.get("status") != "skipped"
-                        or "entry_terminal_without_fills" not in item.get("reason_codes", ())
-                        or (item.get("decision") or {}).get("strategy") != "orderbook_imbalance"
-                        or item["iteration_id"] in ioc_outcomes
-                    ):
-                        continue
-                    link = order_link_id_for(item["idempotency_key"])
-                    result = await read(f"/api/v1/orders/{link}", "ioc_order")
-                    if result.status_code != 200:
-                        raise AcceptanceError("ioc_no_fill_evidence_incomplete")
-                    ioc_outcomes[item["iteration_id"]] = _ioc_no_fill_evidence(item, result.json())
-                    persist()
+                await observe_ioc(iterations, state)
             if review and state == "stopped":
                 # The status history is bounded. An observed pending order does not
                 # become terminal merely because it rolled off the latest page.
@@ -1382,10 +1545,15 @@ async def run(args) -> int:
             ):
                 if review and state in {"stopped", "completed"}:
                     seen = _observed_iterations(report).values()
-                    if any(item["ioc_outcome"] == "no_fill" for item in ioc_outcomes.values()):
+                    outcomes = report["ioc_outcome_counts"].keys()
+                    if "no_fill" in outcomes:
                         outcome = "ioc_no_fill"
-                    elif ioc_outcomes:
+                    elif outcomes & _IOC_UNKNOWN_OUTCOMES:
+                        outcome = "ioc_submission_outcome_unknown"
+                    elif "terminal_no_exchange_proof" in outcomes:
                         outcome = "terminal_no_exchange_proof"
+                    elif "pre_post_rejected" in outcomes:
+                        outcome = "entry_pre_post_rejected"
                     elif any("PROPOSAL_EXPIRED" in (item["reason_codes"] or ()) for item in seen):
                         outcome = "admission_expired"
                     elif any(item["action"] == "buy" for item in seen):

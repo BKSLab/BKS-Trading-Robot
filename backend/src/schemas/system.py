@@ -34,6 +34,7 @@ class TradingLimitsResponse(BaseModel):
     max_order_notional: WireDecimal
     max_open_positions: int
     max_daily_loss: WireDecimal
+    verified_eth_demo_entry_max_order_notional: WireDecimal | None = None
 
 
 class SystemStatusResponse(MarketDataEnvelope):

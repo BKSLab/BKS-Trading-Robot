@@ -71,6 +71,7 @@ class RiskLimits(BaseModel):
     max_order_notional: Decimal = Field(
         default=Decimal("10"), gt=0, description="Максимальный размер заявки в валюте котировки."
     )
+    verified_eth_demo_entry_max_order_notional: Decimal | None = Field(default=None, gt=0, le=15)
     max_open_positions: int = Field(
         default=1, ge=1, description="Максимум логических открытых позиций."
     )
@@ -113,6 +114,7 @@ class RiskContext:
     uses_leverage: bool = False
     now: datetime | None = None
     closes_owned_cycle: bool = False
+    verified_eth_demo_entry: bool = False
 
 
 class RiskManager:
@@ -255,10 +257,19 @@ class RiskManager:
                 RiskRejectionReason.BELOW_MIN_NOTIONAL,
                 f"Notional {context.notional} < minOrderAmt {instrument.min_order_amt}.",
             )
-        if not self._proven_exit(context) and context.notional > self._limits.max_order_notional:
+        order_cap = self._limits.max_order_notional
+        if (
+            self._limits.verified_eth_demo_entry_max_order_notional is not None
+            and context.verified_eth_demo_entry
+            and context.side == OrderSide.BUY
+            and context.symbol == "ETHUSDT"
+            and context.opens_new_position
+        ):
+            order_cap = self._limits.verified_eth_demo_entry_max_order_notional
+        if not self._proven_exit(context) and context.notional > order_cap:
             self._reject(
                 RiskRejectionReason.MAX_NOTIONAL_EXCEEDED,
-                f"Notional {context.notional} > limit {self._limits.max_order_notional}.",
+                f"Notional {context.notional} > limit {order_cap}.",
             )
 
     # Блок приватных методов

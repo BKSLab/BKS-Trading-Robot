@@ -9,16 +9,23 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
-from unittest.mock import Mock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from src.domain.market.models import BookLevel, Instrument, InstrumentStatus, OrderBook, Ticker
 from src.domain.risk.risk_manager import RiskLimits, RiskManager
-from src.domain.trading.enums import InternalOrderStatus, OrderFilter, OrderSide, OrderType
+from src.domain.trading.enums import (
+    InternalOrderStatus,
+    OrderFilter,
+    OrderSide,
+    OrderType,
+    TimeInForce,
+)
 from src.domain.trading.models import (
     AssetBalance,
     ExchangeOrder,
     FeeRate,
+    OrderAdmissionGuard,
     OrderIntent,
     SpotOrderRequest,
     SubmissionAck,
@@ -320,6 +327,7 @@ def _service(
     private_stream: _FakePrivateStream | None = None,
     limits: RiskLimits = LIMITS,
     environment=None,
+    allow_verified_eth_demo_entry: bool = False,
 ) -> TradingService:
     instruments = InstrumentService(
         _FakeMarketGateway(), ("BTCUSDT",), ttl_seconds=3600, utc_now=_utc_now
@@ -336,6 +344,7 @@ def _service(
         data_max_age=DATA_MAX_AGE,
         private_stream_max_silence=STREAM_MAX_SILENCE,
         environment=environment,
+        allow_verified_eth_demo_entry=allow_verified_eth_demo_entry,
         utc_now=_utc_now,
     )
 
@@ -367,6 +376,71 @@ async def test_ticker_received_during_clock_verification_is_fresh():
     service._utc_now = lambda: clock[0]
     intent = await service.prepare_order(_request(), actor="test", idempotency_key="clock-refresh")
     assert intent.status == InternalOrderStatus.PENDING_SUBMISSION
+
+
+@pytest.mark.parametrize(
+    "environment,symbol,qty,allow_verified_entry,proof,reason",
+    [
+        ("demo", "ETHUSDT", "0.005", True, True, None),
+        ("demo", "ETHUSDT", "0.005", True, False, "SIGNAL_UNVERIFIED"),
+        ("demo", "ETHUSDT", "0.005", True, None, "MAX_NOTIONAL_EXCEEDED"),
+        ("demo", "ETHUSDT", "0.005", False, True, "MAX_NOTIONAL_EXCEEDED"),
+        ("demo", "ETHUSDT", "0.0051", True, True, "MAX_NOTIONAL_EXCEEDED"),
+        ("demo", "BTCUSDT", "0.005", True, True, "MAX_NOTIONAL_EXCEEDED"),
+        ("paper", "ETHUSDT", "0.005", True, True, "MAX_NOTIONAL_EXCEEDED"),
+    ],
+)
+async def test_eth_demo_cap_requires_verified_proposal_at_prepare_and_claim(
+    monkeypatch, environment, symbol, qty, allow_verified_entry, proof, reason
+):
+    events: list[str] = []
+    journal = _FakeJournal(events)
+    journal.scalp_signal_proven = AsyncMock(return_value=proof)
+    service = _service(
+        events,
+        journal=journal,
+        environment=environment,
+        limits=RiskLimits(verified_eth_demo_entry_max_order_notional=Decimal("15")),
+        allow_verified_eth_demo_entry=allow_verified_entry,
+    )
+    # Keep market admission independent of this test of durable ownership and risk.
+    monkeypatch.setattr(service, "_admission_failure", lambda *_args, **_kwargs: None)
+    guard = (
+        OrderAdmissionGuard(
+            source="scalp_v1",
+            signal_id="selected-iteration",
+            valid_until=NOW + timedelta(seconds=2),
+            flow_window_start=NOW - timedelta(seconds=5),
+            entry_price=Decimal("3000"),
+            stop_loss=Decimal("2999"),
+            take_profit=Decimal("3010"),
+            max_price_deviation_percent=Decimal("0.05"),
+        )
+        if proof is not None
+        else None
+    )
+    request = _request(
+        symbol=symbol,
+        qty=Decimal(qty),
+        price=Decimal("3000"),
+        time_in_force=TimeInForce.IOC,
+        admission_guard=guard,
+    )
+    if reason is not None:
+        with pytest.raises(RiskCheckRejected) as exc_info:
+            await service.prepare_order(request, actor="test", idempotency_key="eth-demo")
+        _assert_rejected_before_network(exc_info, journal, events, reason)
+        return
+
+    intent = await service.prepare_order(request, actor="test", idempotency_key="eth-demo")
+    assert intent.status == InternalOrderStatus.PENDING_SUBMISSION
+    journal.scalp_signal_proven.assert_awaited_once_with(intent.request)
+    await service.revalidate_prepared(intent)
+    assert journal.scalp_signal_proven.await_count == 2
+    journal.scalp_signal_proven.return_value = False
+    with pytest.raises(RiskCheckRejected, match="persisted scalp signal"):
+        await service.revalidate_prepared(intent)
+    assert "gateway.submit" not in events
 
 
 # --- Идемпотентность / replay ---

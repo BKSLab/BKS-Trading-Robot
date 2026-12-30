@@ -27,7 +27,13 @@ from src.domain.trading.models import (
     SpotOrderRequest,
     TradeCycle,
 )
-from src.exceptions import AppError, DomainValidationError, NotFoundError, RiskCheckRejected
+from src.exceptions import (
+    AppError,
+    DomainValidationError,
+    EntriesPausedError,
+    NotFoundError,
+    RiskCheckRejected,
+)
 from src.services.instrument_service import InstrumentService
 from src.services.market_state import MarketStateCache
 from src.services.ports.bybit import BybitAccountGateway, BybitTradingGateway
@@ -295,6 +301,7 @@ class TradingRuntime:
         *,
         session: AsyncSession | None = None,
         request: SpotOrderRequest | None = None,
+        allow_verified_eth_demo_entry: bool = False,
     ) -> TradingService:
         self._require_ready()
         assert self._gateway is not None and self._account is not None
@@ -338,6 +345,7 @@ class TradingRuntime:
             admission_version=admission.current_version
             if use_fast_admission and admission
             else None,
+            allow_verified_eth_demo_entry=allow_verified_eth_demo_entry,
             utc_now=self._utc_now,
         )
 
@@ -349,6 +357,7 @@ class TradingRuntime:
         key: str,
         correlation_id: str | None,
         journal_factory: TradingJournalFactory | None = None,
+        allow_verified_eth_demo_entry: bool = False,
     ) -> OrderIntent:
         """Сохранить PENDING+outbox до 202; сеть POST не вызывается."""
         self._require_ready()
@@ -365,12 +374,16 @@ class TradingRuntime:
                     self.environment,
                 ).entries_paused()
             ):
-                raise DomainValidationError("New entries are paused by the operator.")
+                raise EntriesPausedError("New entries are paused.")
             factory = journal_factory or self._queued_journal_factory
             timing = self._timing(request, "prepare")
             journal = factory(session)
             intent = await self._service(
-                journal, timing, session=session, request=request
+                journal,
+                timing,
+                session=session,
+                request=request,
+                allow_verified_eth_demo_entry=allow_verified_eth_demo_entry,
             ).prepare_order(
                 request,
                 actor=actor,
@@ -444,7 +457,11 @@ class TradingRuntime:
                         timing.started_ns = lock_start
                         timing.durations["lock"] = lock_ms
                     service = self._service(
-                        journal, timing, session=session, request=entry.intent.request
+                        journal,
+                        timing,
+                        session=session,
+                        request=entry.intent.request,
+                        allow_verified_eth_demo_entry=True,
                     )
                     if (
                         entry.intent.request.side == OrderSide.BUY
@@ -453,7 +470,7 @@ class TradingRuntime:
                         await repository.reject_before_claim(
                             candidate.intent_id,
                             reason="ENTRIES_PAUSED",
-                            detail="New entries are paused by the operator.",
+                            detail="New entries are paused.",
                             now=self._utc_now(),
                             retryable=True,
                         )

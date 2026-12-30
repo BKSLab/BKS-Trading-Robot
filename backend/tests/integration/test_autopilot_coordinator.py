@@ -28,6 +28,7 @@ from src.exceptions.llm import (
     LlmUnavailableError,
 )
 from src.infrastructure.persistence.repositories.autopilot import AutopilotRepository
+from src.infrastructure.persistence.repositories.operations import OperationsRepository
 from src.infrastructure.persistence.repositories.trading import TradingJournalRepository
 from src.services.autopilot import AutopilotService
 from src.services.ports.autopilot import AutopilotConflictError
@@ -78,6 +79,14 @@ class JournaledExecution:
 
     async def pause_entries(self, paused):
         self.pauses.append(paused)
+        async with self.env.sessions() as session:
+            await OperationsRepository(session, "demo").set_autopilot_paused(
+                paused, self.env.clock[0]
+            )
+
+    async def entry_pause_reason(self):
+        async with self.env.sessions() as session:
+            return await OperationsRepository(session, "demo").entry_pause_reason()
 
     async def snapshot_id(self, _symbol, _now):
         return self.env.snapshot.id
@@ -749,7 +758,7 @@ async def test_repeated_position_fault_keeps_other_position_supervised(
     assert origin.endswith(".observe") and line.isdigit()
     assert results[peer.symbol].status == "completed"
     assert [item[0] for item in env.execution.observed] == [peer.iteration_id] * 3
-    assert env.execution.creates == 2 and env.execution.pauses == [False, True]
+    assert env.execution.creates == 2 and env.execution.pauses == [True]
     assert "irrelevant and private failure detail" not in caplog.text
 
     fail = False

@@ -27,6 +27,8 @@ from src.domain.scalp_selection_history import (
     summarize_recent_signals,
 )
 from src.exceptions import RepositoryError
+from src.infrastructure.persistence.repositories.operations import OperationsRepository
+from src.infrastructure.persistence.repositories.trading import TradingJournalRepository
 from src.services.ports.autopilot import AutopilotConflictError
 
 
@@ -113,7 +115,12 @@ class AutopilotRepository:
             await self._fail(error)
 
     async def start(
-        self, control: AutopilotControl, *, expected_version: int | None = None
+        self,
+        control: AutopilotControl,
+        *,
+        expected_version: int | None = None,
+        pause_entries: bool | None = None,
+        now: datetime | None = None,
     ) -> AutopilotControl:
         """Start a new run only after all previous iterations reached a terminal state."""
         control = AutopilotControl.model_validate(control.model_dump())
@@ -122,6 +129,8 @@ class AutopilotRepository:
         if control.stopped_at is not None:
             raise AutopilotConflictError("A new run cannot have stopped_at.")
         try:
+            if pause_entries is not None:
+                await TradingJournalRepository(self._session).acquire_entry_lock()
             row = await self._locked_control()
             if row is None and expected_version is not None:
                 await self._conflict("Autopilot control does not exist at the expected version.")
@@ -139,17 +148,29 @@ class AutopilotRepository:
             else:
                 for name, value in _control_values(stored).items():
                     setattr(row, name, value)
+            if pause_entries is not None:
+                assert now is not None
+                await OperationsRepository(self._session, self._environment).apply_autopilot_pause(
+                    pause_entries, now
+                )
             await self._session.commit()
             return stored
         except SQLAlchemyError as error:
             await self._fail(error)
 
     async def update_control(
-        self, control: AutopilotControl, *, expected_version: int
+        self,
+        control: AutopilotControl,
+        *,
+        expected_version: int,
+        pause_entries: bool | None = None,
+        now: datetime | None = None,
     ) -> AutopilotControl:
         """Pause/stop preserves active work; a stale request cannot re-enable entries."""
         control = AutopilotControl.model_validate(control.model_dump())
         try:
+            if pause_entries is not None:
+                await TradingJournalRepository(self._session).acquire_entry_lock()
             row = await self._locked_control()
             if row is None or row.version != expected_version:
                 await self._conflict("Autopilot control version changed.")
@@ -178,6 +199,11 @@ class AutopilotRepository:
             stored = control.model_copy(update={"version": expected_version + 1})
             for name, value in _control_values(stored).items():
                 setattr(row, name, value)
+            if pause_entries is not None:
+                assert now is not None
+                await OperationsRepository(self._session, self._environment).apply_autopilot_pause(
+                    pause_entries, now
+                )
             await self._session.commit()
             return stored
         except SQLAlchemyError as error:
@@ -256,7 +282,15 @@ class AutopilotRepository:
     ) -> AutopilotIteration:
         """Fence the phase/version and never replace an established downstream identity."""
         iteration = AutopilotIteration.model_validate(iteration.model_dump())
+        reconciled_exit = (
+            iteration.status == "completed"
+            and iteration.trade_cycle_id is not None
+            and iteration.metadata.get("executions_complete") is True
+        )
         try:
+            if reconciled_exit:
+                # Admission takes this lock before reading autopilot proof.
+                await TradingJournalRepository(self._session).acquire_entry_lock()
             control = await self._locked_control()
             row = await self._session.scalar(
                 select(AutopilotIterationRecord)
@@ -346,6 +380,15 @@ class AutopilotRepository:
             stored = iteration.model_copy(update={"version": expected_version + 1})
             for name, value in _iteration_values(stored).items():
                 setattr(row, name, value)
+            if (
+                reconciled_exit
+                and previous.status == "monitoring"
+                and control is not None
+                and control.run_id == stored.run_id
+            ):
+                await OperationsRepository(
+                    self._session, self._environment
+                ).release_position_pause_on_completion(stored.iteration_id, stored.updated_at)
             await self._session.commit()
             return stored
         except SQLAlchemyError as error:

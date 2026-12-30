@@ -137,6 +137,11 @@ def build_trading_runtime(
         RiskManager(
             RiskLimits(
                 max_order_notional=risk.risk_max_order_notional,
+                verified_eth_demo_entry_max_order_notional=(
+                    settings.verified_eth_demo_entry_max_order_notional
+                    if environment == "demo"
+                    else None
+                ),
                 max_open_positions=risk.risk_max_open_positions,
                 max_daily_loss=risk.risk_max_daily_loss,
                 quote_asset=risk.risk_quote_asset,

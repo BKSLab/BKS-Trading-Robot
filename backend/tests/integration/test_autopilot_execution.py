@@ -5,6 +5,7 @@
 import asyncio
 from datetime import timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
@@ -16,7 +17,9 @@ from src.db.models.autopilot import AutopilotControlRecord, AutopilotIterationRe
 from src.db.models.manual_exit import ManualExitAllocationRecord
 from src.db.models.trading import ExchangeOrderRecord, TradingAuditRecord
 from src.domain.autopilot import AutopilotControl, AutopilotIteration
-from src.domain.market.models import BookLevel
+from src.domain.events import EventChannel, EventSource, PlatformEvent
+from src.domain.market.models import BookLevel, OrderBookUpdate
+from src.domain.scalping import ScalpEvaluation, ScalpProposal
 from src.domain.trading.dust import BoundedDustPolicy
 from src.domain.trading.enums import (
     InternalOrderStatus,
@@ -34,8 +37,8 @@ from src.domain.trading.models import (
 )
 from src.exceptions import (
     DomainValidationError,
+    EntriesPausedError,
     RepositoryError,
-    RiskCheckRejected,
     SubmissionOutcomeUnknownError,
 )
 from src.infrastructure.bybit.errors import TransportError
@@ -53,6 +56,7 @@ from src.services.context_snapshot import ContextPipelineReadService
 from src.services.instrument_service import InstrumentService
 from src.services.llm import LlmService
 from src.services.market_state import MarketStateCache
+from src.services.time_sync import TimeSyncGuard
 from src.services.trading.manual_exit import (
     BoundedDustService,
     account_exit,
@@ -281,6 +285,7 @@ async def test_submit_replays_persisted_intent_after_restart_even_while_paused(e
     await env.runtime.stop()
     env.runtime = env.make_runtime()
     await env.runtime.initialize()
+    env.operations.runtime = env.runtime
     adapter = env.build_adapter(env.runtime)
     expired = iteration.model_copy(
         update={"decision": {"valid_until": (_NOW - timedelta(seconds=1)).isoformat()}}
@@ -292,6 +297,8 @@ async def test_submit_replays_persisted_intent_after_restart_even_while_paused(e
         assert await session.scalar(select(func.count()).select_from(OrderIntentRecord)) == 1
         assert await session.scalar(select(func.count()).select_from(SubmissionOutboxRecord)) == 1
     await adapter.pause_entries(False)
+    assert await env.runtime.process_queue_once() == 0
+    await env.operations.pause(False, actor="operator")
     assert await env.runtime.process_queue_once() == 1
     assert (await adapter.submit_entry(iteration, allow_new=True)).intent_id == intent.intent_id
     assert await env.runtime.process_queue_once() == 0 and len(env.exchange.submissions) == 1
@@ -328,6 +335,175 @@ async def test_paused_adapter_does_not_create_a_new_entry_or_resume_operator_pau
         assert await TradingApiRepository(session, "demo").entries_paused()
         assert await session.scalar(select(func.count()).select_from(OrderIntentRecord)) == 0
     assert env.exchange.submissions == []
+
+
+@pytest.mark.parametrize("operator_paused", [False, True])
+async def test_two_hourly_entries_after_reconciled_position_pause(
+    execution, monkeypatch, operator_paused
+):
+    env = execution
+    clock = [_NOW]
+    policy = AutopilotSettings(
+        _env_file=None,
+        enabled=True,
+        symbols=("ETHUSDT",),
+        watch_symbols=("ETHUSDT",),
+        selection_mode="llm",
+        selection_review_seconds=1800,
+        signal_mode="scalp_demo",
+        max_positions=1,
+        max_completed_cycles=4,
+        interval_seconds=5,
+        cooldown_seconds=30,
+        entry_timeout_seconds=10,
+        max_hold_seconds=180,
+        max_price_deviation_percent="0.05",
+    )
+    adapter = env.build_adapter(env.runtime, policy)
+    adapter._now = adapter._exchange_now = lambda: clock[0]
+    env.runtime._utc_now = lambda: clock[0]
+    env.runtime._dust_allowances._now = lambda: clock[0]
+    env.runtime._time_sync = TimeSyncGuard(
+        AsyncMock(side_effect=lambda: clock[0]), utc_now=lambda: clock[0]
+    )
+    env.exchange.last_heartbeat_at = lambda: clock[0]
+    monkeypatch.setattr(
+        "src.infrastructure.persistence.repositories.trading.system_utc_now", lambda: clock[0]
+    )
+
+    def update_market():
+        market = env.runtime._cache
+        ticker = market.ticker("ETHUSDT").model_copy(
+            update={
+                "bid1_price": Decimal("99.99"),
+                "ask1_price": Decimal("100.01"),
+                "observed_at": clock[0],
+            }
+        )
+        book = OrderBookUpdate(
+            symbol="ETHUSDT",
+            is_snapshot=True,
+            bids=[BookLevel(price="99.99", qty="10")],
+            asks=[BookLevel(price="100.01", qty="10")],
+            update_id=(market.book_snapshot("ETHUSDT").update_id or 0) + 1,
+            exchange_time=clock[0],
+            received_at=clock[0],
+        )
+        for channel, payload in (
+            (EventChannel.MARKET_TICKER, ticker),
+            (EventChannel.MARKET_ORDERBOOK, book),
+        ):
+            market.apply_event(
+                PlatformEvent(
+                    type=channel,
+                    event_id=f"{channel}-{clock[0]}",
+                    timestamp_utc=clock[0],
+                    source=EventSource.BYBIT,
+                    payload=payload,
+                )
+            )
+
+    def evaluate(*_args, **_kwargs):
+        return ScalpEvaluation(
+            action="buy",
+            strategy="impulse",
+            as_of=clock[0],
+            valid_until=clock[0] + timedelta(seconds=10),
+            reason_codes=[],
+            features={"signal_bar_open_time": clock[0].replace(second=0).isoformat()},
+            proposed_trade=ScalpProposal(
+                quote_notional="7.991598",
+                entry_price="100.02",
+                base_quantity="0.0799",
+                stop_loss="99.60",
+                take_profit="100.50",
+            ),
+        )
+
+    selection = SimpleNamespace(
+        model_dump=lambda **_: {
+            "model_status": "success",
+            "reason": "selected",
+            "picks": [{"symbol": "ETHUSDT", "strategy": "impulse"}],
+        }
+    )
+    selector = SimpleNamespace(select=AsyncMock(return_value=selection))
+
+    def build_service():
+        return AutopilotService(
+            env.sessions,
+            AutopilotRepository,
+            adapter,
+            AsyncMock(spec=LlmService),
+            policy,
+            analysis_configuration_hash="scalp_v1",
+            utc_now=lambda: clock[0],
+            signals=SimpleNamespace(evaluate=AsyncMock(side_effect=evaluate)),
+            hour_selector=selector,
+        )
+
+    service = build_service()
+    original = env.runtime._queued_journal_factory
+
+    def scoped_journal(session):
+        journal = original(session)
+        journal.expected_autopilot_configuration_hash = service.configuration_hash
+        return journal
+
+    async def guarded_submit(order, *, before_send):
+        post_started = before_send()
+        if post_started is not None:
+            post_started(True)
+        return await env.exchange.submit(order)
+
+    env.runtime._queued_journal_factory = scoped_journal
+    env.exchange.submit_guarded = guarded_submit
+    update_market()
+    await env.runtime.reconcile()
+    run = await service.start(actor="operator")
+    await service.tick()
+    first = (await service.history())[0]
+    assert first.status == "monitoring"
+    assert await env.runtime.process_queue_once() == 1
+    entry = await env.queries.order(first.order_intent_id)
+    await _fill(env, entry.intent, qty="0.0799", fee=".00005")
+    await service.tick()
+    assert await adapter.entry_pause_reason() == "position_supervision"
+    assert await env.runtime.process_queue_once() == 1
+    await service.tick()
+    stop = await env.queries.order(DemoNativeStopProtection.link(entry.intent.order_link_id))
+
+    if operator_paused:
+        await env.operations.pause(True, actor="operator")
+    await _fill(
+        env, stop.intent, qty=str(stop.intent.request.qty), price="99.60", fee=".001", asset="USDT"
+    )
+    await service.tick()
+    first = (await service.history())[0]
+    assert first.status == "completed" and first.metadata["executions_complete"] is True
+    assert first.reason_codes == ["bounded_dust_retained"]
+    assert await adapter.entry_pause_reason() == ("operator_pause" if operator_paused else None)
+
+    restarted = build_service()
+    clock[0] += timedelta(seconds=65)
+    update_market()
+    await restarted.tick()
+    if operator_paused:
+        assert await env.runtime.process_queue_once() == 0
+        assert len(env.exchange.submissions) == 2
+        return
+    second = (await restarted.history())[0]
+    assert second.iteration_id != first.iteration_id
+    assert second.run_id == run.run_id and second.metadata["selection_window_index"] == 0
+    assert second.status == "monitoring"
+    assert await env.runtime.process_queue_once() == 1
+    assert [order.side for order in env.exchange.submissions] == [
+        OrderSide.BUY,
+        OrderSide.SELL,
+        OrderSide.BUY,
+    ]
+    assert await env.runtime.process_queue_once() == 0
+    selector.select.assert_awaited_once()
 
 
 @pytest.mark.parametrize(
@@ -644,9 +820,9 @@ async def test_exact_zero_does_not_clear_unproven_native_protection(
     request = SpotOrderRequest(
         symbol="ETHUSDT", side="Buy", order_type="Limit", qty=".08", price="100"
     )
-    with pytest.raises(RiskCheckRejected) as error:
+    with pytest.raises(EntriesPausedError):
         await env.runtime.prepare(request, actor="test", key="next-entry", correlation_id=None)
-    assert error.value.reason == "UNPROTECTED_POSITION"
+    assert await env.adapter.entry_pause_reason() == "position_supervision"
     assert await env.runtime.process_queue_once() == 0 and len(env.exchange.submissions) == 3
 
 

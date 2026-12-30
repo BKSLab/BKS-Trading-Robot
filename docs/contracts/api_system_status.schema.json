@@ -112,6 +112,18 @@
         "max_daily_loss": {
           "title": "Max Daily Loss",
           "type": "string"
+        },
+        "verified_eth_demo_entry_max_order_notional": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Verified Eth Demo Entry Max Order Notional"
         }
       },
       "required": [

@@ -193,7 +193,7 @@ async def test_planned_exit_holds_fresh_btc_and_restart_keeps_same_run(autopilot
     signals.evaluate.assert_not_awaited()
     assert env.execution.creates == 1
     assert (await restarted.control()).run_id == run.run_id
-    assert env.execution.pauses == [False]
+    assert await env.execution.entry_pause_reason() is None
 
     exit_state.update(status="completed", metadata={"executions_complete": True})
     env.clock[0] += timedelta(seconds=5)
@@ -273,7 +273,7 @@ async def test_resolved_exit_does_not_resume_operator_command(autopilot_env, com
     state = await restarted.control()
     assert not state.enabled and state.status == {"pause": "paused", "stop": "stopped"}[command]
     signals.evaluate.assert_not_awaited()
-    assert env.execution.pauses == [False, True]
+    assert env.execution.pauses == [True]
 
 
 @pytest.mark.parametrize(
@@ -303,7 +303,7 @@ async def test_unreconciled_exit_keeps_admission_paused_after_restart(
     if status != "intervention":
         eth = next(item for item in await restarted.history() if item.symbol == "ETHUSDT")
         assert eth.metadata["exit_reconciliation_reason"] == reason
-    assert env.execution.pauses == [False, True]
+    assert env.execution.pauses == [True]
     signals.evaluate.assert_not_awaited()
 
 
@@ -317,4 +317,4 @@ async def test_unconfirmed_protection_without_a_planned_exit_pauses_both_pairs(a
     await service.tick()
     state = await service.control()
     assert state.status == "paused" and state.last_error == "native_stop_unconfirmed"
-    assert env.execution.creates == 1 and env.execution.pauses == [False, True]
+    assert env.execution.creates == 1 and env.execution.pauses == [True]

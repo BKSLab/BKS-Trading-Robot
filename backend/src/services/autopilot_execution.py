@@ -101,7 +101,11 @@ class AutopilotExecutionAdapter:
 
     async def pause_entries(self, paused: bool) -> None:
         async with self._sessions() as session:
-            await self._operations(session, "demo").set_paused(paused, "autopilot", self._now())
+            await self._operations(session, "demo").set_autopilot_paused(paused, self._now())
+
+    async def entry_pause_reason(self) -> str | None:
+        async with self._sessions() as session:
+            return await self._operations(session, "demo").entry_pause_reason()
 
     async def prepare_start(self) -> None:
         if self.environment != "demo" or not await self.verify_owner():
@@ -233,6 +237,7 @@ class AutopilotExecutionAdapter:
             actor="autopilot",
             key=iteration.idempotency_key,
             correlation_id=iteration.iteration_id,
+            allow_verified_eth_demo_entry=self._policy.eth_demo_15_enabled,
         )
 
     async def _entry(self, iteration: AutopilotIteration) -> OrderJournal | None:
@@ -500,7 +505,10 @@ class AutopilotExecutionAdapter:
                 },
             )
         if len(policy.trading_symbols) == 1:
-            await self.pause_entries(True)
+            async with self._sessions() as session:
+                await self._operations(session, "demo").hold_position_pause(
+                    iteration.iteration_id, self._now()
+                )
         # An ordinary allocated exit already exists, even if the process crashed before its receipt.
         rejected_exits = ordinary_exits and all(
             item.intent.status == InternalOrderStatus.REJECTED for item in ordinary_exits

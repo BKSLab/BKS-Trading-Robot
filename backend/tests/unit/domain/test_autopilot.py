@@ -160,8 +160,13 @@ def test_archived_hash_preserves_legacy_breakout_and_ranking_defaults():
     }
     original = autopilot_configuration_hash(frozen, "")
     new_scalp = frozen["scalp"] | {"impulse_breakout_bars": 5}
-    defaults = frozen | {"scalp": new_scalp, "rank_by_recent_signals": False}
+    defaults = frozen | {
+        "scalp": new_scalp,
+        "rank_by_recent_signals": False,
+        "eth_demo_15_enabled": False,
+    }
     assert autopilot_configuration_hash(defaults, "") == original
+    assert autopilot_configuration_hash(defaults | {"eth_demo_15_enabled": True}, "") != original
     aggressive = defaults | {"scalp": new_scalp | {"impulse_breakout_bars": 3}}
     assert autopilot_configuration_hash(aggressive, "") != original
     assert autopilot_configuration_hash(defaults | {"rank_by_recent_signals": True}, "") != original

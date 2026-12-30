@@ -751,6 +751,10 @@ class TradingJournalRepository(TradingJournalRepositoryPort):
             or not isinstance(setup, str)
             or raw.setup_id != setup
             or raw.strategy_id != row.decision.get("strategy")
+            or (
+                config.get("eth_demo_15_enabled") is True
+                and raw.strategy_id != "orderbook_imbalance"
+            )
             or raw.symbol != row.symbol
             or raw.evaluated_at != datetime.fromisoformat(row.decision["as_of"])
             or raw.expires_at is None

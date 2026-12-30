@@ -25,11 +25,21 @@ class AutopilotRepository(Protocol):
     async def get_control(self) -> AutopilotControl | None: ...
 
     async def start(
-        self, control: AutopilotControl, *, expected_version: int | None = None
+        self,
+        control: AutopilotControl,
+        *,
+        expected_version: int | None = None,
+        pause_entries: bool | None = None,
+        now: datetime | None = None,
     ) -> AutopilotControl: ...
 
     async def update_control(
-        self, control: AutopilotControl, *, expected_version: int
+        self,
+        control: AutopilotControl,
+        *,
+        expected_version: int,
+        pause_entries: bool | None = None,
+        now: datetime | None = None,
     ) -> AutopilotControl: ...
 
     async def get_or_create_iteration(

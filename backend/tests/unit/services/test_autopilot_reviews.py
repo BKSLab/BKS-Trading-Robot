@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 from src.core.autopilot_settings import AutopilotSettings
-from src.domain.autopilot import AutopilotControl, is_selection_review_update
+from src.domain.autopilot import AutopilotControl, AutopilotIteration, is_selection_review_update
 from src.services.autopilot import AutopilotService
 
 START = datetime(2026, 12, 12, 13, 17, tzinfo=UTC)
@@ -63,12 +63,16 @@ async def test_two_hour_strategy_review(outcome):
         configuration=service.policy() | {"hour_selection": first, "selection_windows": [first]},
     )
 
-    async def save(previous, **changes):
+    resolved_pause_states = []
+
+    async def save(previous, *, sync_entry_pause=False, **changes):
         nonlocal state
         assert previous == state
         if "configuration" in changes:
             assert is_selection_review_update(previous.configuration, changes["configuration"])
         state = state.model_copy(update=changes)
+        if sync_entry_pause:
+            resolved_pause_states.append(not service._entries_allowed(state))
         return state
 
     service.control = AsyncMock(side_effect=lambda: state)
@@ -110,7 +114,46 @@ async def test_two_hour_strategy_review(outcome):
         assert service._entries_allowed(state)
         assert state.configuration["hour_selection"]["window_index"] == index
         assert len(state.configuration["selection_windows"]) == index + 1
-        execution.pause_entries.assert_awaited_with(False)
+        assert resolved_pause_states[-1] is False
     now += timedelta(minutes=30)
     assert not service._entries_allowed(state)
     assert selector.select.await_count == (2 if outcome == "restart" else 3)
+
+
+@pytest.mark.parametrize(
+    ("strategy", "observed", "reason"),
+    [
+        ("orderbook_imbalance", "setup-b", "strategy_setup_replaced"),
+        ("orderbook_imbalance", None, "strategy_setup_unavailable"),
+        ("pullback", "setup-b", "strategy_selection_changed"),
+    ],
+)
+async def test_invalidated_watch_signal_identifies_the_setup_change(
+    monkeypatch, strategy, observed, reason
+):
+    service = AutopilotService(
+        None,
+        None,
+        AsyncMock(),
+        None,
+        AutopilotSettings(),
+        analysis_configuration_hash="unused",
+        utc_now=lambda: START,
+        strategy_signals=Mock(
+            return_value=Mock(evaluation=Mock(setup_id=observed)) if observed else None
+        ),
+    )
+    service._iteration = AsyncMock()
+    iteration = Mock(spec=AutopilotIteration)
+    iteration.symbol = "ETHUSDT"
+    iteration.metadata = {"expected_strategy_setup": "setup-a"}
+    policy = Mock(all_strategy_demo=True)
+    monkeypatch.setattr("src.services.autopilot.configured_trade_strategy", lambda *_: strategy)
+    result = await service._evaluate_watch_signal(iteration, policy, {})
+    await service._record_watch_signal(iteration, policy, {}, result)
+    saved = service._iteration.await_args.kwargs
+    assert saved["reason_codes"] == [reason]
+    assert saved["metadata"]["expected_strategy_setup"] == "setup-a"
+    assert saved["metadata"].get("observed_strategy_setup") == (
+        observed if reason == "strategy_setup_replaced" else None
+    )

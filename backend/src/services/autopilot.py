@@ -7,6 +7,7 @@ import json
 import logging
 from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import suppress
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from time import monotonic_ns
 from typing import TYPE_CHECKING, Any, Literal, cast
@@ -61,6 +62,15 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 ReplayWriter = Callable[[str, str, str, bytes, dict[str, Any]], dict[str, Any]]
+
+
+@dataclass(frozen=True, slots=True)
+class _UnavailableWatchSignal:
+    reason: str
+    observed_setup_id: str | None = None
+
+
+_WatchEvaluation = ScalpEvaluation | JournaledStrategySignal | _UnavailableWatchSignal
 _PLANNED_EXITS = frozenset(
     {
         "pilot_stopped",
@@ -213,10 +223,16 @@ class AutopilotService:
         async with self._sessions() as session:
             return await self._repositories(session, "demo").list_iterations(limit, offset)
 
-    async def _control(self, current: AutopilotControl, **changes: Any) -> AutopilotControl:
+    async def _control(
+        self, current: AutopilotControl, *, sync_entry_pause: bool = False, **changes: Any
+    ) -> AutopilotControl:
+        updated = current.model_copy(update=changes)
         async with self._sessions() as session:
             return await self._repositories(session, "demo").update_control(
-                current.model_copy(update=changes), expected_version=current.version
+                updated,
+                expected_version=current.version,
+                pause_entries=not self._entries_allowed(updated) if sync_entry_pause else None,
+                now=self._now() if sync_entry_pause else None,
             )
 
     async def _iteration(self, current: AutopilotIteration, **changes: Any) -> AutopilotIteration:
@@ -312,9 +328,11 @@ class AutopilotService:
             )
             async with self._sessions() as session:
                 result = await self._repositories(session, "demo").start(
-                    control, expected_version=current.version if current is not None else None
+                    control,
+                    expected_version=current.version if current is not None else None,
+                    pause_entries=not self._entries_allowed(control),
+                    now=self._now(),
                 )
-            await self._execution.pause_entries(not self._entries_allowed(result))
             self._wake_after_plan(result)
             logger.info("DEMO autopilot started (run_id=%s, actor=%s)", result.run_id, actor)
             return result
@@ -338,9 +356,8 @@ class AutopilotService:
                 if not await self._execution.verify_owner():
                     raise DomainValidationError("Trading runtime is not ready.")
                 result = await self._control(
-                    current, enabled=True, status="running", last_error=None
+                    current, sync_entry_pause=True, enabled=True, status="running", last_error=None
                 )
-                await self._execution.pause_entries(not self._entries_allowed(result))
                 self._wake_after_plan(result)
                 return result
             await self._execution.pause_entries(True)
@@ -423,7 +440,6 @@ class AutopilotService:
                     return
                 resolved = await self._resolve_selection_review(control, boundary, audit, index)
                 if resolved is not control:
-                    await self._execution.pause_entries(not self._entries_allowed(resolved))
                     self._wake_after_plan(resolved)
         except Exception as error:
             logger.warning(
@@ -457,7 +473,7 @@ class AutopilotService:
         )
         self._record_trade_plan(configuration, audit)
         configuration["selection_windows"] = [*windows[:-1], audit]
-        return await self._control(control, configuration=configuration)
+        return await self._control(control, configuration=configuration, sync_entry_pause=True)
 
     async def _prepare_selection_review(self, control: AutopilotControl) -> AutopilotControl:
         if (
@@ -606,6 +622,7 @@ class AutopilotService:
             frozen_values.setdefault("hour_strategy_mode", "selected")
             frozen_values.setdefault("selection_review_seconds", 0)
             frozen_values.setdefault("all_strategy_demo", False)
+            frozen_values.setdefault("eth_demo_15_enabled", False)
             frozen_values.setdefault("strategy_config_hash", None)
             scalp = frozen_values.get("scalp")
             if isinstance(scalp, dict):
@@ -862,6 +879,14 @@ class AutopilotService:
             and completed < control.max_completed_cycles
             and not any(_planned_exit_pending(iteration) for iteration in pending)
         )
+        if trade_hour and selected and capacity > 0:
+            pause_reason = await self._execution.entry_pause_reason()
+            if pause_reason is not None:
+                for symbol in selected:
+                    self._log_schedule_skip(
+                        control.run_id, symbol, now, policy.interval_seconds, pause_reason
+                    )
+                return
         permitted: set[AutopilotSymbol] = set()
         if trade_hour:
             async with self._sessions() as session:
@@ -951,9 +976,7 @@ class AutopilotService:
         scheduled: Sequence[AutopilotIteration],
         policy: AutopilotSettings,
         configuration: dict[str, Any],
-    ) -> AsyncIterator[
-        tuple[AutopilotIteration, ScalpEvaluation | JournaledStrategySignal | BaseException | None]
-    ]:
+    ) -> AsyncIterator[tuple[AutopilotIteration, _WatchEvaluation | BaseException]]:
         if policy.all_strategy_demo:
             # A committed L2 signal can expire while a legacy pair is still awaiting REST.
             priority = sorted(
@@ -1102,22 +1125,26 @@ class AutopilotService:
         iteration: AutopilotIteration,
         policy: AutopilotSettings,
         configuration: dict[str, Any],
-    ) -> ScalpEvaluation | JournaledStrategySignal | None:
+    ) -> _WatchEvaluation:
         if policy.all_strategy_demo:
             strategy = configured_trade_strategy(configuration, iteration.symbol)
             expected = iteration.metadata.get("expected_strategy_setup")
             if expected is not None and strategy != "orderbook_imbalance":
-                return None
+                return _UnavailableWatchSignal("strategy_selection_changed")
             if strategy in STRATEGY_IDS:
                 assert self._strategy_signals is not None and strategy is not None
                 observed = self._strategy_signals(iteration.symbol, strategy)
-                if observed is not None and (
-                    expected is None or observed.evaluation.setup_id == expected
-                ):
-                    return observed
-                return None
+                if observed is None:
+                    return _UnavailableWatchSignal(
+                        "strategy_setup_unavailable" if expected else "strategy_no_ready_signal"
+                    )
+                if expected is not None and observed.evaluation.setup_id != expected:
+                    return _UnavailableWatchSignal(
+                        "strategy_setup_replaced", observed.evaluation.setup_id
+                    )
+                return observed
             if strategy not in LEGACY_STRATEGY_IDS:
-                return None
+                return _UnavailableWatchSignal("strategy_no_ready_signal")
         return await self._evaluate_signal(iteration, policy, configuration)
 
     async def _record_watch_signal(
@@ -1125,26 +1152,25 @@ class AutopilotService:
         iteration: AutopilotIteration,
         policy: AutopilotSettings,
         configuration: dict[str, Any],
-        evaluation: ScalpEvaluation | JournaledStrategySignal | None,
+        evaluation: _WatchEvaluation,
     ) -> AutopilotIteration:
         if isinstance(evaluation, ScalpEvaluation):
             return await self._signal_iteration(
                 iteration, policy, configuration=configuration, evaluation=evaluation
             )
-        if evaluation is None:
+        if isinstance(evaluation, _UnavailableWatchSignal):
+            metadata = {
+                **iteration.metadata,
+                "strategy": configured_trade_strategy(configuration, iteration.symbol),
+            }
+            if evaluation.observed_setup_id is not None:
+                metadata["observed_strategy_setup"] = evaluation.observed_setup_id
             return await self._iteration(
                 iteration,
                 status="skipped",
                 action="no_trade",
-                reason_codes=[
-                    "strategy_signal_invalidated"
-                    if iteration.metadata.get("expected_strategy_setup") is not None
-                    else "strategy_no_ready_signal"
-                ],
-                metadata={
-                    **iteration.metadata,
-                    "strategy": configured_trade_strategy(configuration, iteration.symbol),
-                },
+                reason_codes=[evaluation.reason],
+                metadata=metadata,
                 finished_at=self._now(),
             )
         assert self._strategy_policy is not None
@@ -1528,4 +1554,3 @@ class AutopilotService:
                             policy.interval_seconds,
                             "cooldown",
                         )
-                    await self._execution.pause_entries(False)

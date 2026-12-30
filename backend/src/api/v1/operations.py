@@ -212,6 +212,9 @@ async def system_status(
             max_order_notional=settings.risk.risk_max_order_notional,
             max_open_positions=settings.risk.risk_max_open_positions,
             max_daily_loss=settings.risk.risk_max_daily_loss,
+            verified_eth_demo_entry_max_order_notional=(
+                settings.verified_eth_demo_entry_max_order_notional
+            ),
         ),
     )
 
@@ -244,8 +247,8 @@ async def pause(
     responses=ERRORS,
     summary="Resume configured entries",
     operation_id="resumeTrading",
-    description="Clear pause only when runtime and configured manual commands are available.",
-    response_description="Committed resume; every queued command still passes risk checks.",
+    description="Clear the operator pause when runtime and manual commands are available.",
+    response_description="Committed operator resume. Other admission pauses may still apply.",
 )
 async def resume(
     command: ConfirmedCommand, admin: MutationAdminDep, service: OperationsDep

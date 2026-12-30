@@ -286,7 +286,8 @@ async def test_hour_without_trade_permission_observes_every_pair(autopilot_env, 
     service, signals, _, selector = _hour(env, picks, mode=mode)
     await service.start(actor="admin")
     await service.tick()
-    assert env.execution.pauses[-1] is True and env.execution.creates == 0
+    assert await env.execution.entry_pause_reason() == "autopilot_pause"
+    assert env.execution.creates == 0
     assert signals.evaluate.await_count == 6
     selector.select.assert_awaited_once()
     assert all(
@@ -321,7 +322,7 @@ async def test_abstention_ranking_fallback_keeps_the_existing_admission_gate(
     assert selection["picks"] == []
     assert selection["trade_picks"] == (ranking if model_status == "success" else [])
     assert selection["trade_source"] == ("ranking" if model_status == "success" else "none")
-    assert env.execution.pauses[-1] == (not expected)
+    assert (await env.execution.entry_pause_reason() is None) == bool(expected)
 
     await service.tick()
     selector.select.assert_awaited_once()
@@ -363,7 +364,7 @@ async def test_shadow_records_buy_without_llm_or_intent_and_deduplicates_after_r
     env = autopilot_env
     service, signals, analysis = _build(env, mode="scalp_shadow")
     await service.start(actor="admin")
-    assert env.execution.pauses[-1] is True
+    assert await env.execution.entry_pause_reason() == "autopilot_pause"
     await service.tick()
     observed = (await service.history())[0]
     assert observed.status == "skipped" and observed.action == "buy"

@@ -2,9 +2,9 @@
 
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
-from sqlalchemy import BigInteger, case, cast, func, select, tuple_
+from sqlalchemy import case, func, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -385,43 +385,129 @@ class OperationsRepository:
             raise RepositoryError("Failed to read trading controls.") from error
 
     async def set_paused(self, paused: bool, actor: str, now: datetime) -> TradingControlState:
-        """Serialize pause with entry admission/claim and commit audit atomically."""
+        """Change only the operator's contribution to the effective pause."""
+        return await self._change_entry_pause(now, actor=actor, source="operator", paused=paused)
+
+    async def set_autopilot_paused(self, paused: bool, now: datetime) -> None:
+        await self._change_entry_pause(now, actor="autopilot", source="autopilot", paused=paused)
+
+    async def hold_position_pause(self, iteration_id: str, now: datetime) -> None:
+        await self._change_entry_pause(
+            now, actor="autopilot", source="position", paused=True, iteration_id=iteration_id
+        )
+
+    async def entry_pause_reason(self) -> str | None:
         try:
-            await self._session.execute(
-                select(
-                    func.pg_advisory_xact_lock(
-                        cast(
-                            TradingJournalRepository.ENTRY_ADMISSION_LOCK_ID,
-                            BigInteger,
-                        )
+            row = await self._session.get(TradingControlRecord, self._environment)
+            if row is None or not row.entries_paused:
+                return None
+            if row.operator_paused:
+                return "operator_pause"
+            if row.position_pause_iteration_id is not None:
+                return "position_supervision"
+            return "autopilot_pause" if row.autopilot_paused else "entry_pause"
+        except SQLAlchemyError as error:
+            await self._session.rollback()
+            raise RepositoryError("Failed to read the entry pause reason.") from error
+
+    def _apply_effective_pause(
+        self, row: TradingControlRecord, now: datetime, *, actor: str, source: str, paused: bool
+    ) -> TradingControlState:
+        row.entries_paused = (
+            row.operator_paused
+            or row.autopilot_paused
+            or row.position_pause_iteration_id is not None
+        )
+        row.updated_at = now
+        self._session.add(
+            TradingAuditRecord(
+                actor=actor,
+                action="trading.pause" if paused else "trading.resume",
+                payload={
+                    "environment": self._environment,
+                    "entries_paused": row.entries_paused,
+                    "pause_source": source,
+                    "source_paused": paused,
+                    "position_pause_iteration_id": row.position_pause_iteration_id,
+                },
+                created_at=now,
+            )
+        )
+        return TradingControlState(entries_paused=row.entries_paused, updated_at=now)
+
+    async def _change_entry_pause(
+        self,
+        now: datetime,
+        *,
+        actor: str,
+        source: Literal["operator", "autopilot", "position"],
+        paused: bool,
+        iteration_id: str | None = None,
+    ) -> TradingControlState:
+        """Serialize with BUY admission/claim and record the effective state atomically."""
+        try:
+            await TradingJournalRepository(self._session).acquire_entry_lock()
+            row = await self._entry_pause_record()
+            if source == "operator":
+                row.operator_paused = paused
+            elif source == "autopilot":
+                if row.updated_at is not None and row.autopilot_paused == paused:
+                    return TradingControlState(
+                        entries_paused=row.entries_paused, updated_at=row.updated_at
                     )
-                )
-            )
-            await self._session.execute(
-                insert(TradingControlRecord)
-                .values(
-                    environment=self._environment,
-                    entries_paused=paused,
-                    updated_at=now,
-                )
-                .on_conflict_do_update(
-                    index_elements=[TradingControlRecord.environment],
-                    set_={"entries_paused": paused, "updated_at": now},
-                )
-            )
-            await self._session.execute(
-                insert(TradingAuditRecord).values(
-                    actor=actor,
-                    action="trading.pause" if paused else "trading.resume",
-                    payload={"environment": self._environment, "entries_paused": paused},
-                    created_at=now,
-                )
-            )
+                row.autopilot_paused = paused
+            else:
+                assert iteration_id is not None
+                owner = row.position_pause_iteration_id
+                if owner is not None:
+                    if owner != iteration_id:
+                        raise RepositoryError(
+                            "A different iteration already holds the entry pause."
+                        )
+                    return TradingControlState(
+                        entries_paused=row.entries_paused, updated_at=row.updated_at
+                    )
+                row.position_pause_iteration_id = iteration_id
+            state = self._apply_effective_pause(row, now, actor=actor, source=source, paused=paused)
             await self._session.commit()
-            return TradingControlState(entries_paused=paused, updated_at=now)
+            return state
         except SQLAlchemyError as error:
             await self._session.rollback()
             raise RepositoryError("Failed to change entry pause.") from error
+
+    async def _entry_pause_record(self) -> TradingControlRecord:
+        row = await self._session.get(TradingControlRecord, self._environment)
+        if row is None:
+            row = TradingControlRecord(
+                environment=self._environment,
+                entries_paused=False,
+                operator_paused=False,
+                autopilot_paused=False,
+            )
+            self._session.add(row)
+        elif row.entries_paused and not (
+            row.operator_paused or row.autopilot_paused or row.position_pause_iteration_id
+        ):
+            row.operator_paused = True
+        return row
+
+    async def apply_autopilot_pause(self, paused: bool, now: datetime) -> None:
+        """Persist the lifecycle gate in the already locked control transaction."""
+        row = await self._entry_pause_record()
+        if row.updated_at is None or row.autopilot_paused != paused:
+            row.autopilot_paused = paused
+            self._apply_effective_pause(
+                row, now, actor="autopilot", source="autopilot", paused=paused
+            )
+
+    async def release_position_pause_on_completion(self, iteration_id: str, now: datetime) -> None:
+        """Release only this hold in the already locked completion transaction."""
+        row = await self._session.get(TradingControlRecord, self._environment)
+        if row is not None and row.position_pause_iteration_id == iteration_id:
+            row.position_pause_iteration_id = None
+            self._apply_effective_pause(
+                row, now, actor="autopilot", source="position", paused=False
+            )
 
     async def cancel_candidates(self, limit: int) -> list[str]:
         """Normal BUY entries only; never protective/exit orders."""

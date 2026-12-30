@@ -1,0 +1,10 @@
+# Add last after demo, hour-selection, strategies-demo and scalp-eth-demo.
+services:
+  backend:
+    environment:
+      AUTOPILOT_ETH_DEMO_15_ENABLED: "true"
+      AUTOPILOT_SYMBOL: ETHUSDT
+      AUTOPILOT_TARGET_NOTIONAL: "15"
+      AUTOPILOT_MAX_ENTRY_NOTIONAL: "15"
+      STRATEGIES_ORDERBOOK__SIGNAL_TTL_MS: "2000"
+      STRATEGIES_ORDERBOOK__MAX_BOOK_AGE_MS: "500"
