@@ -3,8 +3,10 @@
 # ruff: noqa: F811 -- reused real PostgreSQL/runtime fixtures.
 
 import pytest
+from src.domain.autopilot import AutopilotControl
 from src.domain.trading.enums import InternalOrderStatus
 from src.exceptions import DomainValidationError, SubmissionOutcomeUnknownError
+from src.infrastructure.persistence.repositories.autopilot import AutopilotRepository
 from src.infrastructure.persistence.repositories.trading import TradingJournalRepository
 from src.services.trading.lifecycle import OrderLifecycleService
 from src.services.trading.spot_exit import DemoNativeStopProtection
@@ -68,7 +70,42 @@ async def test_full_execution_before_ack_is_protected_without_cancelling_termina
         await _fill(env, stop.intent, qty=".0799", fee=".00799", asset="USDT")
         completed = await env.adapter.observe(older, env.policy, stop_requested=False)
         assert completed.status == "completed" and completed.reason == "bounded_dust_retained"
-        await env.operations.pause(False, actor="test")
+        # Commit the reconciled iteration as the coordinator would. A manual resume
+        # cannot release the independent position hold.
+        async with env.sessions() as session:
+            repository = AutopilotRepository(session)
+            await repository.start(
+                AutopilotControl(
+                    enabled=True,
+                    status="running",
+                    run_id=older.run_id,
+                    started_at=_NOW,
+                    configuration=env.policy.model_dump(mode="json"),
+                )
+            )
+            stored, _ = await repository.get_or_create_iteration(
+                older.model_copy(update={"status": "scheduled", "llm_run_id": None})
+            )
+            stored = await repository.update_iteration(
+                stored.model_copy(
+                    update={
+                        "status": "monitoring",
+                        "order_intent_id": prior_entry.intent_id,
+                        "trade_cycle_id": completed.cycle_id,
+                    }
+                ),
+                expected_version=stored.version,
+            )
+            await repository.update_iteration(
+                stored.model_copy(
+                    update={
+                        "status": "completed",
+                        "finished_at": _NOW,
+                        "metadata": completed.metadata,
+                    }
+                ),
+                expected_version=stored.version,
+            )
     entry = await execution_before_ack(env, iteration)
     observed = await env.adapter.observe(iteration, env.policy, stop_requested=False)
     assert observed.cycle_id == f"tc-{entry.order_link_id}"
