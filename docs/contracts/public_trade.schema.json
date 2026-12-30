@@ -1,0 +1,63 @@
+{
+  "$defs": {
+    "OrderSide": {
+      "description": "Order side (Bybit wire values).",
+      "enum": [
+        "Buy",
+        "Sell"
+      ],
+      "title": "OrderSide",
+      "type": "string"
+    }
+  },
+  "description": "Single public execution (taker side) from the publicTrade stream.",
+  "properties": {
+    "trade_id": {
+      "description": "Exchange trade id (deduplication key).",
+      "title": "Trade Id",
+      "type": "string"
+    },
+    "symbol": {
+      "examples": [
+        "BTCUSDT"
+      ],
+      "title": "Symbol",
+      "type": "string"
+    },
+    "price": {
+      "title": "Price",
+      "type": "string"
+    },
+    "qty": {
+      "title": "Qty",
+      "type": "string"
+    },
+    "side": {
+      "$ref": "#/$defs/OrderSide",
+      "description": "Taker side of the trade."
+    },
+    "exchange_time": {
+      "description": "Exchange trade timestamp (UTC).",
+      "format": "date-time",
+      "title": "Exchange Time",
+      "type": "string"
+    },
+    "observed_at": {
+      "description": "Platform receive timestamp (UTC).",
+      "format": "date-time",
+      "title": "Observed At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "trade_id",
+    "symbol",
+    "price",
+    "qty",
+    "side",
+    "exchange_time",
+    "observed_at"
+  ],
+  "title": "PublicTrade",
+  "type": "object"
+}

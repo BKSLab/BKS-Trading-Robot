@@ -1,0 +1,24 @@
+# Layer after docker-compose.strategies-demo.yml for the one-hour ETH experiment.
+services:
+  backend:
+    environment:
+      AUTOPILOT_SYMBOLS: '["ETHUSDT"]'
+      AUTOPILOT_WATCH_SYMBOLS: '["ETHUSDT"]'
+      AUTOPILOT_MAX_RUN_SECONDS: "3600"
+      AUTOPILOT_MAX_POSITIONS: "1"
+      RISK_MAX_OPEN_POSITIONS: "1"
+      AUTOPILOT_RANK_FALLBACK_ON_ABSTAIN: "true"
+      AUTOPILOT_POLL_SECONDS: "0.25"
+      # Other DEMO quotes are still required to reconcile older balances and positions.
+      STRATEGIES_MARKETS: >-
+        {"ETHUSDT":{"active":["orderbook_imbalance"],"observe_legacy":false},
+         "BTCUSDT":{"active":[],"observe_legacy":false},
+         "SOLUSDT":{"active":[],"observe_legacy":false},
+         "XRPUSDT":{"active":[],"observe_legacy":false},
+         "ADAUSDT":{"active":[],"observe_legacy":false},
+         "LINKUSDT":{"active":[],"observe_legacy":false}}
+      STRATEGIES_MICROSTRUCTURE_INTERVAL_MS: "500"
+      STRATEGIES_ORDERBOOK__MIN_LATEST_IMBALANCE: "0.20"
+      STRATEGIES_ORDERBOOK__SAMPLE_IMBALANCE_THRESHOLD: "0.15"
+      STRATEGIES_ORDERBOOK__MIN_PERSISTENCE: "0.60"
+      STRATEGIES_ORDERBOOK__MIN_TRADE_IMBALANCE: "0.15"

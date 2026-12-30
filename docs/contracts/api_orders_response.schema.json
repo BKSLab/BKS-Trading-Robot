@@ -1,0 +1,773 @@
+{
+  "$defs": {
+    "ExchangeOrder": {
+      "description": "Exchange order state mirrored from Bybit (never optimistic).",
+      "properties": {
+        "environment": {
+          "anyOf": [
+            {
+              "enum": [
+                "paper",
+                "demo",
+                "testnet",
+                "live"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Trading environment.",
+          "title": "Environment"
+        },
+        "order_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exchange order id; None until the exchange acknowledges.",
+          "title": "Order Id"
+        },
+        "order_link_id": {
+          "title": "Order Link Id",
+          "type": "string"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "side": {
+          "$ref": "#/$defs/OrderSide"
+        },
+        "order_type": {
+          "$ref": "#/$defs/OrderType"
+        },
+        "qty": {
+          "title": "Qty",
+          "type": "string"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Price"
+        },
+        "filled_qty": {
+          "default": "0",
+          "title": "Filled Qty",
+          "type": "string"
+        },
+        "avg_fill_price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Avg Fill Price"
+        },
+        "status": {
+          "$ref": "#/$defs/InternalOrderStatus"
+        },
+        "exchange_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Original exchange order status.",
+          "title": "Exchange Status"
+        },
+        "stop_order_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exchange protective order type.",
+          "title": "Stop Order Type"
+        },
+        "trigger_price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Conditional trigger price.",
+          "title": "Trigger Price"
+        },
+        "take_profit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Attached take-profit price.",
+          "title": "Take Profit"
+        },
+        "stop_loss": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Attached stop-loss price.",
+          "title": "Stop Loss"
+        },
+        "tp_limit_price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Native TP limit price.",
+          "title": "Tp Limit Price"
+        },
+        "sl_limit_price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Native SL limit price.",
+          "title": "Sl Limit Price"
+        },
+        "order_filter": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OrderFilter"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Explicit supported order filter; never inferred from stop_order_type."
+        },
+        "leaves_qty": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Remaining order quantity.",
+          "title": "Leaves Qty"
+        },
+        "oco_trigger_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exchange OCO trigger state.",
+          "title": "Oco Trigger By"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "exchange_updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exchange order timestamp; absent until an exchange snapshot is observed.",
+          "title": "Exchange Updated At"
+        }
+      },
+      "required": [
+        "order_link_id",
+        "symbol",
+        "side",
+        "order_type",
+        "qty",
+        "status",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "ExchangeOrder",
+      "type": "object"
+    },
+    "InternalOrderStatus": {
+      "description": "Platform-internal order lifecycle status (unified for UI).\n\nBybit status mapping is fixed separately (T2.4); `FILLED` is only\nreachable on a confirmed fill — never optimistic.",
+      "enum": [
+        "PENDING_SUBMISSION",
+        "ACKNOWLEDGED",
+        "PARTIALLY_FILLED",
+        "FILLED",
+        "CANCELED",
+        "REJECTED",
+        "UNKNOWN_SUBMISSION",
+        "UNPROTECTED"
+      ],
+      "title": "InternalOrderStatus",
+      "type": "string"
+    },
+    "OrderAdmissionGuard": {
+      "additionalProperties": false,
+      "description": "Immutable original proposal boundaries rechecked before the only create attempt.",
+      "properties": {
+        "source": {
+          "default": "autopilot_v1",
+          "enum": [
+            "autopilot_v1",
+            "scalp_v1"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "llm_run_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Llm Run Id"
+        },
+        "signal_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Signal Id"
+        },
+        "valid_until": {
+          "format": "date-time",
+          "title": "Valid Until",
+          "type": "string"
+        },
+        "flow_window_start": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Flow Window Start"
+        },
+        "entry_price": {
+          "title": "Entry Price",
+          "type": "string"
+        },
+        "stop_loss": {
+          "title": "Stop Loss",
+          "type": "string"
+        },
+        "take_profit": {
+          "title": "Take Profit",
+          "type": "string"
+        },
+        "max_price_deviation_percent": {
+          "title": "Max Price Deviation Percent",
+          "type": "string"
+        },
+        "max_market_age_seconds": {
+          "default": 3,
+          "exclusiveMinimum": 0.0,
+          "maximum": 120.0,
+          "title": "Max Market Age Seconds",
+          "type": "number"
+        },
+        "max_spread_bps": {
+          "default": "3",
+          "title": "Max Spread Bps",
+          "type": "string"
+        },
+        "min_net_target_bps": {
+          "default": "8",
+          "title": "Min Net Target Bps",
+          "type": "string"
+        },
+        "exit_slippage_bps": {
+          "default": "1",
+          "title": "Exit Slippage Bps",
+          "type": "string"
+        }
+      },
+      "required": [
+        "valid_until",
+        "entry_price",
+        "stop_loss",
+        "take_profit",
+        "max_price_deviation_percent"
+      ],
+      "title": "OrderAdmissionGuard",
+      "type": "object"
+    },
+    "OrderFilter": {
+      "description": "Spot `orderFilter` values (ADR-0002).\n\nORDER — обычный ордер; TP_SL — резервирует актив до срабатывания защиты;\nSTOP_ORDER — резерв после триггера.",
+      "enum": [
+        "Order",
+        "tpslOrder",
+        "StopOrder"
+      ],
+      "title": "OrderFilter",
+      "type": "string"
+    },
+    "OrderItem": {
+      "properties": {
+        "intent_id": {
+          "description": "Local intent id.",
+          "examples": [
+            "intent-uuid"
+          ],
+          "title": "Intent Id",
+          "type": "string"
+        },
+        "order_link_id": {
+          "description": "Exchange client id.",
+          "examples": [
+            "ol0123456789"
+          ],
+          "title": "Order Link Id",
+          "type": "string"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InternalOrderStatus"
+            },
+            {
+              "const": "PENDING_RECONCILIATION",
+              "type": "string"
+            }
+          ],
+          "description": "Confirmed platform lifecycle status.",
+          "examples": [
+            "ACKNOWLEDGED"
+          ],
+          "title": "Status"
+        },
+        "request": {
+          "$ref": "#/$defs/SpotOrderRequest",
+          "description": "Accepted platform order parameters."
+        },
+        "order": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExchangeOrder"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Raw exchange snapshot; use item.status as the reconciled UI state."
+        },
+        "confirmed_filled_qty": {
+          "default": "0",
+          "description": "Quantity backed by durable execution rows.",
+          "examples": [
+            "0.001"
+          ],
+          "title": "Confirmed Filled Qty",
+          "type": "string"
+        },
+        "executions_complete": {
+          "description": "Journal executions cover the observed filled quantity.",
+          "examples": [
+            false
+          ],
+          "title": "Executions Complete",
+          "type": "boolean"
+        },
+        "created_at": {
+          "description": "Intent creation UTC.",
+          "examples": [
+            "2026-11-06T12:00:00Z"
+          ],
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "intent_id",
+        "order_link_id",
+        "status",
+        "request",
+        "executions_complete",
+        "created_at"
+      ],
+      "title": "OrderItem",
+      "type": "object"
+    },
+    "OrderSide": {
+      "description": "Order side (Bybit wire values).",
+      "enum": [
+        "Buy",
+        "Sell"
+      ],
+      "title": "OrderSide",
+      "type": "string"
+    },
+    "OrderType": {
+      "description": "Spot order type (Bybit wire values).",
+      "enum": [
+        "Limit",
+        "Market"
+      ],
+      "title": "OrderType",
+      "type": "string"
+    },
+    "SpotOrderRequest": {
+      "description": "Validated spot order request accepted by the trading gateway.\n\nCorresponds to POST /v5/order/create for `category=spot` (ADR-0002):\nattached takeProfit/stopLoss work only for Spot Limit; `marketUnit` is\ndeliberately absent (not supported for TP/SL and conditional orders).",
+      "properties": {
+        "symbol": {
+          "examples": [
+            "BTCUSDT"
+          ],
+          "title": "Symbol",
+          "type": "string"
+        },
+        "side": {
+          "$ref": "#/$defs/OrderSide"
+        },
+        "order_type": {
+          "$ref": "#/$defs/OrderType"
+        },
+        "qty": {
+          "description": "Order quantity in base currency.",
+          "examples": [
+            "0.001"
+          ],
+          "title": "Qty",
+          "type": "string"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Limit price; required for Limit.",
+          "title": "Price"
+        },
+        "time_in_force": {
+          "$ref": "#/$defs/TimeInForce",
+          "default": "GTC"
+        },
+        "order_link_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Client-generated idempotency key (platform generates one before sending).",
+          "title": "Order Link Id"
+        },
+        "order_filter": {
+          "$ref": "#/$defs/OrderFilter",
+          "default": "Order"
+        },
+        "admission_guard": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OrderAdmissionGuard"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "trigger_price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Native standalone Spot stop trigger price.",
+          "title": "Trigger Price"
+        },
+        "take_profit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Take-profit trigger price.",
+          "title": "Take Profit"
+        },
+        "stop_loss": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Stop-loss trigger price.",
+          "title": "Stop Loss"
+        },
+        "tp_order_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TpSlOrderType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Protection order type for take profit."
+        },
+        "sl_order_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TpSlOrderType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Protection order type for stop loss."
+        },
+        "tp_limit_price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Limit price of the TP order when tp_order_type=Limit.",
+          "title": "Tp Limit Price"
+        },
+        "sl_limit_price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Limit price of the SL order when sl_order_type=Limit.",
+          "title": "Sl Limit Price"
+        },
+        "slippage_tolerance": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exchange-enforced percentage slippage for plain Market orders.",
+          "title": "Slippage Tolerance"
+        }
+      },
+      "required": [
+        "symbol",
+        "side",
+        "order_type",
+        "qty"
+      ],
+      "title": "SpotOrderRequest",
+      "type": "object"
+    },
+    "TimeInForce": {
+      "description": "Time in force (Bybit wire values).",
+      "enum": [
+        "GTC",
+        "IOC",
+        "FOK"
+      ],
+      "title": "TimeInForce",
+      "type": "string"
+    },
+    "TpSlOrderType": {
+      "description": "Тип защитного ордера: Market или Limit (для Limit нужны limit-цены).",
+      "enum": [
+        "Market",
+        "Limit"
+      ],
+      "title": "TpSlOrderType",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "source_time": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Data time at the source (UTC); None when the source gave none.",
+      "examples": [
+        "2026-11-06T12:00:00+00:00"
+      ],
+      "title": "Source Time"
+    },
+    "received_at": {
+      "description": "When the platform received/read the data (UTC).",
+      "examples": [
+        "2026-11-06T12:00:00.150000+00:00"
+      ],
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    },
+    "is_stale": {
+      "description": "True when data is older than the freshness threshold or absent.",
+      "examples": [
+        false
+      ],
+      "title": "Is Stale",
+      "type": "boolean"
+    },
+    "environment": {
+      "description": "Platform trading environment (mode from settings).",
+      "examples": [
+        "paper"
+      ],
+      "title": "Environment",
+      "type": "string"
+    },
+    "items": {
+      "description": "Page of current-environment intents.",
+      "items": {
+        "$ref": "#/$defs/OrderItem"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "limit": {
+      "description": "Requested page size.",
+      "examples": [
+        50
+      ],
+      "title": "Limit",
+      "type": "integer"
+    },
+    "offset": {
+      "description": "Requested page offset.",
+      "examples": [
+        0
+      ],
+      "title": "Offset",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "received_at",
+    "is_stale",
+    "environment",
+    "items",
+    "limit",
+    "offset"
+  ],
+  "title": "OrdersResponse",
+  "type": "object"
+}

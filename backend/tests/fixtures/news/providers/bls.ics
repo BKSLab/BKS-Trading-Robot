@@ -1,0 +1,34 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Synthetic BLS contract fixture//EN
+X-FIXTURE-STATUS:Provisional - bounded live endpoint returned HTTP 403
+X-WR-CALNAME:BLS economic release examples
+BEGIN:VEVENT
+UID:synthetic-bls-cpi-utc
+SUMMARY:Consumer Price Index
+DTSTART:20261015T123000Z
+DTEND:20261015T130000Z
+DTSTAMP:20261001T090000Z
+URL:https://www.bls.gov/news.release/cpi.htm
+DESCRIPTION:Synthetic short release-calendar description.
+END:VEVENT
+BEGIN:VEVENT
+UID:synthetic-bls-employment-zoned
+SUMMARY:Employment Situation
+DTSTART;TZID=US-Eastern:20261106T083000
+DTSTAMP:20261001T090000Z
+DESCRIPTION:Synthetic release without its own URL.
+END:VEVENT
+BEGIN:VEVENT
+UID:synthetic-bls-ppi-date
+SUMMARY:Producer Price Index
+DTSTART;VALUE=DATE:20261112
+DTEND;VALUE=DATE:20261113
+DESCRIPTION:Synthetic date-only entry; no intraday time is supplied.
+END:VEVENT
+BEGIN:VEVENT
+UID:synthetic-bls-holiday
+SUMMARY:Holiday
+DTSTART;VALUE=DATE:20261111
+END:VEVENT
+END:VCALENDAR

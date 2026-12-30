@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+/*
+ * Дизайн-токены — Frontend-спецификация §3.2.
+ * Графитовая тёмная палитра: красный/зелёный — только для направления цены
+ * и финансового результата, жёлтый — внимание и сигналы.
+ */
+@theme {
+  --color-bg-base: #10151d;
+  --color-bg-panel: #19212c;
+  --color-bg-elevated: #222d3b;
+  --color-border: #344252;
+  --color-text-primary: #edf2f7;
+  --color-text-secondary: #b3c0ce;
+  --color-positive: #36c992;
+  --color-negative: #f46c75;
+  --color-warning: #f3c65c;
+  --color-info: #70b9f7;
+  --color-focus: #f9df84;
+
+  --font-sans:
+    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+}
+
+/*
+ * Числовые значения — моноширинные цифры (спецификация §3.3):
+ * цены, объёмы, PnL и время в колонках не «прыгают» при обновлении.
+ */
+@utility nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Плотность интерфейса (спецификация §3.3): базовый шаг отступов Tailwind
+ * сжимается в компактном режиме. Атрибут data-density ставит оболочка
+ * (AppShell) из ui-store.
+ */
+:root {
+  --spacing: 0.25rem;
+}
+
+[data-density="compact"] {
+  --spacing: 0.1875rem;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-bg-base text-text-primary font-sans antialiased;
+    overflow-wrap: anywhere;
+  }
+
+  label,
+  input,
+  select {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  table .nums {
+    white-space: nowrap;
+  }
+
+  /*
+   * Видимый фокус клавиатуры — токен --color-focus, WCAG 2.2 AA,
+   * спецификация §8.
+   */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline-color: Highlight;
+    }
+    button,
+    input,
+    select {
+      border: 1px solid ButtonText;
+    }
+  }
+}

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic fixture matching live 2026 /news routes, UUID guid and RSS namespaces. -->
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"
+     xmlns:content="http://purl.org/rss/1.0/modules/content/"
+     xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>The Block</title><link>https://www.theblock.co/</link>
+    <item>
+      <title>[TEST] Ethereum infrastructure update</title>
+      <link>https://www.theblock.co/news/infrastructure/2026-10-15-test-ethereum-update-123456?utm_medium=rss</link>
+      <guid isPermaLink="false">7a9e3599-cc45-4f2b-900d-1dc46906cd36</guid>
+      <pubDate>Thu, 15 Oct 2026 16:00:02 +0000</pubDate>
+      <description>[TEST] Short Ethereum summary from the feed.</description>
+      <dc:creator>Test Author</dc:creator>
+      <media:content medium="image" type="image/jpeg" url="https://example.invalid/image.jpg"/>
+      <content:encoded/>
+      <category>News</category><category>Ethereum</category><category>Infrastructure</category><category>News</category>
+    </item>
+    <item>
+      <title>[TEST] Legacy Bitcoin report</title>
+      <link>https://www.theblock.co/post/123457/test-bitcoin-report</link>
+      <guid isPermaLink="false">df599320-53ed-48aa-ae99-42aa488bb770</guid>
+      <pubDate>Thu, 15 Oct 2026 15:00:00 +0000</pubDate>
+      <description>[TEST] Legacy article routing stays readable.</description><category>Bitcoin</category>
+    </item>
+    <item>
+      <title>Sponsored: [TEST] Partner advertisement</title>
+      <link>https://www.theblock.co/news/business/2026-10-15-test-advertisement-123458</link>
+      <pubDate>Thu, 15 Oct 2026 14:00:00 +0000</pubDate><category>News</category>
+    </item>
+    <item><title>[TEST] Navigation link</title><link>https://www.theblock.co/data</link></item>
+  </channel>
+</rss>

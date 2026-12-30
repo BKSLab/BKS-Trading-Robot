@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic excerpts; RSS fields match the bounded live response checked 2026-10-15. -->
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Ethereum Foundation Blog</title>
+    <link>https://blog.ethereum.org</link>
+    <description>Minimal synthetic provider examples.</description>
+    <item>
+      <title><![CDATA[Ethereum <b>testnet</b> update]]></title>
+      <link>https://blog.ethereum.org/en/2026/10/01/synthetic-testnet-update?utm_source=rss</link>
+      <guid>https://blog.ethereum.org/en/2026/10/01/synthetic-testnet-update</guid>
+      <pubDate>Thu, 01 Oct 2026 00:00:00 GMT</pubDate>
+      <category>Protocol Announcements</category>
+      <description><![CDATA[<p>Short synthetic Ethereum protocol announcement.</p>]]></description>
+      <content:encoded><![CDATA[<p>FULL_ENCODED_ARTICLE_MUST_NOT_BE_RETAINED</p>]]></content:encoded>
+    </item>
+    <item>
+      <title>Ethereum zero-knowledge research</title>
+      <link>https://blog.ethereum.org/en/2026/09/30/synthetic-research</link>
+      <guid>https://blog.ethereum.org/en/2026/09/30/synthetic-research</guid>
+      <pubDate>Wed, 30 Sep 2026 00:00:00 GMT</pubDate>
+      <category>Research &amp; Development</category>
+      <description>Short synthetic protocol research excerpt.</description>
+    </item>
+    <item>
+      <title>A generic AI chatbot release</title>
+      <link>https://blog.ethereum.org/en/2026/09/29/synthetic-generic-ai</link>
+      <pubDate>Tue, 29 Sep 2026 00:00:00 GMT</pubDate>
+      <category>Research &amp; Development</category>
+      <description>A model for writing stories.</description>
+    </item>
+    <item>
+      <title>Sponsored Ethereum offer</title>
+      <link>https://blog.ethereum.org/en/2026/09/28/synthetic-sponsored-offer</link>
+      <pubDate>Mon, 28 Sep 2026 00:00:00 GMT</pubDate>
+      <category>Sponsored</category>
+      <description>Synthetic promotional noise.</description>
+    </item>
+    <item><title>Ethereum archive</title><link>https://blog.ethereum.org/en/archive</link></item>
+  </channel>
+</rss>

@@ -1,0 +1,110 @@
+# Общие настройки процессов из backend-образа.
+# Значения БД берутся из backend/.env: в Docker это db:5432 (см. .env.example),
+# локальный запуск без Docker переопределяет их переменными в командной строке.
+x-backend-runtime: &backend-runtime
+  build: ./backend
+  image: bks-trading-robot-backend:dev
+  env_file: ./backend/.env
+  environment:
+    # Explicit HTTP deployment; HTTPS requests still receive Secure cookies.
+    AUTH_ALLOW_INSECURE_HTTP: "true"
+  volumes:
+    - ./backend:/app
+    - /app/.venv
+  networks: [bks-trading]
+
+services:
+
+  # ── База данных ──────────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    env_file: ./backend/.env
+    restart: always
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [bks-trading]
+
+  # ── Backend (FastAPI, доступ только из Docker-сети) ───────────────────────
+  backend:
+    <<: *backend-runtime
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["hypercorn", "src.main:app", "--bind", "0.0.0.0:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 10
+
+  # ── Воркер публичного рыночного потока Bybit (WS) ────────────────────────
+  market-stream-worker:
+    <<: *backend-runtime
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "-m", "src.workers.stream_worker"]
+    restart: unless-stopped
+
+  # The only published entry point. Backend and database stay inside Docker.
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ""
+        VITE_PREVIEW_MODE: "false"
+    image: bks-trading-robot-frontend:dev
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${WEB_BIND_HOST:-127.0.0.1}:${WEB_PORT:-5173}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/login"]
+      interval: 10s
+      timeout: 4s
+      retries: 10
+    restart: unless-stopped
+    networks: [bks-trading]
+
+  # ── Воркер приватного потока Bybit (order/execution/wallet, WS) ──────────
+  # В paper-режиме main() завершается сразу (у paper нет биржевого счёта).
+  private-stream-worker:
+    <<: *backend-runtime
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "-m", "src.workers.private_stream_worker"]
+    restart: unless-stopped
+
+  # ── Воркер сверки торгового журнала (T2.7; spec §8.3–8.4) ────────────────
+  # Startup-сверка (активные ордера, история, fills, баланс) + периодическое
+  # разрешение UNKNOWN_SUBMISSION. В paper-режиме main() завершается сразу.
+  reconciliation-worker:
+    <<: *backend-runtime
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "-m", "src.workers.reconciliation_worker"]
+    restart: unless-stopped
+
+  # ── Единственный scheduler новостей; disabled источники не опрашиваются ──
+  news-scheduler:
+    <<: *backend-runtime
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "-m", "src.workers.news_scheduler"]
+    restart: unless-stopped
+
+volumes:
+  pg_data:
+
+networks:
+  bks-trading:

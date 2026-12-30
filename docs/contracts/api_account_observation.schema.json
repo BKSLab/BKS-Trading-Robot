@@ -1,0 +1,775 @@
+{
+  "$defs": {
+    "AssetBalance": {
+      "description": "Free/locked balance of one asset (spot wallet).",
+      "properties": {
+        "asset": {
+          "examples": [
+            "BTC"
+          ],
+          "title": "Asset",
+          "type": "string"
+        },
+        "environment": {
+          "anyOf": [
+            {
+              "enum": [
+                "paper",
+                "demo",
+                "testnet",
+                "live"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Trading environment.",
+          "title": "Environment"
+        },
+        "free": {
+          "title": "Free",
+          "type": "string"
+        },
+        "locked": {
+          "title": "Locked",
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset",
+        "free",
+        "locked"
+      ],
+      "title": "AssetBalance",
+      "type": "object"
+    },
+    "ExchangeOrder": {
+      "description": "Exchange order state mirrored from Bybit (never optimistic).",
+      "properties": {
+        "environment": {
+          "anyOf": [
+            {
+              "enum": [
+                "paper",
+                "demo",
+                "testnet",
+                "live"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Trading environment.",
+          "title": "Environment"
+        },
+        "order_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exchange order id; None until the exchange acknowledges.",
+          "title": "Order Id"
+        },
+        "order_link_id": {
+          "title": "Order Link Id",
+          "type": "string"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "side": {
+          "$ref": "#/$defs/OrderSide"
+        },
+        "order_type": {
+          "$ref": "#/$defs/OrderType"
+        },
+        "qty": {
+          "title": "Qty",
+          "type": "string"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Price"
+        },
+        "filled_qty": {
+          "default": "0",
+          "title": "Filled Qty",
+          "type": "string"
+        },
+        "avg_fill_price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Avg Fill Price"
+        },
+        "status": {
+          "$ref": "#/$defs/InternalOrderStatus"
+        },
+        "exchange_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Original exchange order status.",
+          "title": "Exchange Status"
+        },
+        "stop_order_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exchange protective order type.",
+          "title": "Stop Order Type"
+        },
+        "trigger_price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Conditional trigger price.",
+          "title": "Trigger Price"
+        },
+        "take_profit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Attached take-profit price.",
+          "title": "Take Profit"
+        },
+        "stop_loss": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Attached stop-loss price.",
+          "title": "Stop Loss"
+        },
+        "tp_limit_price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Native TP limit price.",
+          "title": "Tp Limit Price"
+        },
+        "sl_limit_price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Native SL limit price.",
+          "title": "Sl Limit Price"
+        },
+        "order_filter": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OrderFilter"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Explicit supported order filter; never inferred from stop_order_type."
+        },
+        "leaves_qty": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Remaining order quantity.",
+          "title": "Leaves Qty"
+        },
+        "oco_trigger_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exchange OCO trigger state.",
+          "title": "Oco Trigger By"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "exchange_updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exchange order timestamp; absent until an exchange snapshot is observed.",
+          "title": "Exchange Updated At"
+        }
+      },
+      "required": [
+        "order_link_id",
+        "symbol",
+        "side",
+        "order_type",
+        "qty",
+        "status",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "ExchangeOrder",
+      "type": "object"
+    },
+    "FeeRate": {
+      "description": "Maker/taker fee rates for one symbol (fractions, 0.001 = 0.1%).",
+      "properties": {
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "environment": {
+          "anyOf": [
+            {
+              "enum": [
+                "paper",
+                "demo",
+                "testnet",
+                "live"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Trading environment.",
+          "title": "Environment"
+        },
+        "maker_fee_rate": {
+          "examples": [
+            "0.001"
+          ],
+          "title": "Maker Fee Rate",
+          "type": "string"
+        },
+        "taker_fee_rate": {
+          "examples": [
+            "0.001"
+          ],
+          "title": "Taker Fee Rate",
+          "type": "string"
+        }
+      },
+      "required": [
+        "symbol",
+        "maker_fee_rate",
+        "taker_fee_rate"
+      ],
+      "title": "FeeRate",
+      "type": "object"
+    },
+    "Fill": {
+      "description": "Fact of execution; `exec_id` is the platform-wide deduplication key.",
+      "properties": {
+        "exec_id": {
+          "title": "Exec Id",
+          "type": "string"
+        },
+        "environment": {
+          "anyOf": [
+            {
+              "enum": [
+                "paper",
+                "demo",
+                "testnet",
+                "live"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Trading environment.",
+          "title": "Environment"
+        },
+        "order_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Order Id"
+        },
+        "order_link_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Order Link Id"
+        },
+        "symbol": {
+          "title": "Symbol",
+          "type": "string"
+        },
+        "side": {
+          "$ref": "#/$defs/OrderSide"
+        },
+        "price": {
+          "title": "Price",
+          "type": "string"
+        },
+        "qty": {
+          "title": "Qty",
+          "type": "string"
+        },
+        "fee": {
+          "description": "Fee in fee_asset (spot: execFee).",
+          "title": "Fee",
+          "type": "string"
+        },
+        "fee_asset": {
+          "examples": [
+            "USDT"
+          ],
+          "title": "Fee Asset",
+          "type": "string"
+        },
+        "is_maker": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Maker side when known.",
+          "title": "Is Maker"
+        },
+        "exchange_time": {
+          "description": "Exchange execution timestamp (UTC).",
+          "format": "date-time",
+          "title": "Exchange Time",
+          "type": "string"
+        },
+        "observed_at": {
+          "description": "Platform receive timestamp (UTC).",
+          "format": "date-time",
+          "title": "Observed At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "exec_id",
+        "symbol",
+        "side",
+        "price",
+        "qty",
+        "fee",
+        "fee_asset",
+        "exchange_time",
+        "observed_at"
+      ],
+      "title": "Fill",
+      "type": "object"
+    },
+    "InternalOrderStatus": {
+      "description": "Platform-internal order lifecycle status (unified for UI).\n\nBybit status mapping is fixed separately (T2.4); `FILLED` is only\nreachable on a confirmed fill — never optimistic.",
+      "enum": [
+        "PENDING_SUBMISSION",
+        "ACKNOWLEDGED",
+        "PARTIALLY_FILLED",
+        "FILLED",
+        "CANCELED",
+        "REJECTED",
+        "UNKNOWN_SUBMISSION",
+        "UNPROTECTED"
+      ],
+      "title": "InternalOrderStatus",
+      "type": "string"
+    },
+    "ObservationPrivateStream": {
+      "properties": {
+        "state": {
+          "default": "disconnected",
+          "enum": [
+            "disconnected",
+            "connected",
+            "degraded"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "last_message_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Message At"
+        },
+        "last_event_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Event At"
+        },
+        "last_resync_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Resync At"
+        },
+        "reconnects": {
+          "default": 0,
+          "title": "Reconnects",
+          "type": "integer"
+        }
+      },
+      "title": "ObservationPrivateStream",
+      "type": "object"
+    },
+    "ObservedAccountInfo": {
+      "properties": {
+        "unified_margin_status": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unified Margin Status"
+        },
+        "margin_mode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Margin Mode"
+        },
+        "spot_hedging_status": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Spot Hedging Status"
+        }
+      },
+      "title": "ObservedAccountInfo",
+      "type": "object"
+    },
+    "OrderFilter": {
+      "description": "Spot `orderFilter` values (ADR-0002).\n\nORDER — обычный ордер; TP_SL — резервирует актив до срабатывания защиты;\nSTOP_ORDER — резерв после триггера.",
+      "enum": [
+        "Order",
+        "tpslOrder",
+        "StopOrder"
+      ],
+      "title": "OrderFilter",
+      "type": "string"
+    },
+    "OrderSide": {
+      "description": "Order side (Bybit wire values).",
+      "enum": [
+        "Buy",
+        "Sell"
+      ],
+      "title": "OrderSide",
+      "type": "string"
+    },
+    "OrderType": {
+      "description": "Spot order type (Bybit wire values).",
+      "enum": [
+        "Limit",
+        "Market"
+      ],
+      "title": "OrderType",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "enabled": {
+      "default": false,
+      "title": "Enabled",
+      "type": "boolean"
+    },
+    "environment": {
+      "const": "live",
+      "default": "live",
+      "title": "Environment",
+      "type": "string"
+    },
+    "execution_allowed": {
+      "const": false,
+      "default": false,
+      "title": "Execution Allowed",
+      "type": "boolean"
+    },
+    "status": {
+      "default": "disabled",
+      "enum": [
+        "disabled",
+        "starting",
+        "healthy",
+        "degraded",
+        "unavailable"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "is_stale": {
+      "default": true,
+      "title": "Is Stale",
+      "type": "boolean"
+    },
+    "last_sync": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last Sync"
+    },
+    "error_code": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error Code"
+    },
+    "account_info": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ObservedAccountInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "balances": {
+      "description": "Unified wallet balances. free = walletBalance - spotBorrow - locked; this is owned cash excluding spot locks, not margin buying power.",
+      "items": {
+        "$ref": "#/$defs/AssetBalance"
+      },
+      "maxItems": 500,
+      "title": "Balances",
+      "type": "array"
+    },
+    "fee_rates": {
+      "items": {
+        "$ref": "#/$defs/FeeRate"
+      },
+      "maxItems": 100,
+      "title": "Fee Rates",
+      "type": "array"
+    },
+    "open_orders": {
+      "items": {
+        "$ref": "#/$defs/ExchangeOrder"
+      },
+      "maxItems": 500,
+      "title": "Open Orders",
+      "type": "array"
+    },
+    "recent_orders": {
+      "items": {
+        "$ref": "#/$defs/ExchangeOrder"
+      },
+      "maxItems": 500,
+      "title": "Recent Orders",
+      "type": "array"
+    },
+    "executions": {
+      "items": {
+        "$ref": "#/$defs/Fill"
+      },
+      "maxItems": 500,
+      "title": "Executions",
+      "type": "array"
+    },
+    "history_complete": {
+      "default": false,
+      "description": "All pages of history currently exposed by Bybit for tracked symbols were read. Bybit retains cancelled/rejected/deactivated orders for 24 hours only.",
+      "title": "History Complete",
+      "type": "boolean"
+    },
+    "executions_complete": {
+      "default": false,
+      "description": "All execution pages for tracked symbols in the window were read.",
+      "title": "Executions Complete",
+      "type": "boolean"
+    },
+    "history_window_days": {
+      "const": 7,
+      "default": 7,
+      "title": "History Window Days",
+      "type": "integer"
+    },
+    "history_start": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "History Start"
+    },
+    "history_end": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "History End"
+    },
+    "private_stream": {
+      "$ref": "#/$defs/ObservationPrivateStream"
+    }
+  },
+  "title": "AccountObservationResponse",
+  "type": "object"
+}

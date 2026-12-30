@@ -1,0 +1,127 @@
+{
+  "$defs": {
+    "ContextTrend": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "operational_alert",
+            "macro_upcoming",
+            "news_burst",
+            "market_sentiment_change",
+            "stale_data"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "window": {
+          "enum": [
+            "1h",
+            "6h",
+            "24h",
+            "72h"
+          ],
+          "title": "Window",
+          "type": "string"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "symbols": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Symbols",
+          "type": "array"
+        },
+        "significance_score": {
+          "title": "Significance Score",
+          "type": "string"
+        },
+        "event_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Event Ids",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "features": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Features",
+          "type": "object"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "window",
+        "as_of",
+        "significance_score",
+        "detail"
+      ],
+      "title": "ContextTrend",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "received_at": {
+      "description": "Server UTC response time.",
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    },
+    "is_stale": {
+      "default": false,
+      "description": "Requested context is stale or unavailable.",
+      "title": "Is Stale",
+      "type": "boolean"
+    },
+    "items": {
+      "description": "Deterministic observations, never trade commands.",
+      "items": {
+        "$ref": "#/$defs/ContextTrend"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "window": {
+      "description": "Requested observation window.",
+      "enum": [
+        "1h",
+        "6h",
+        "24h",
+        "72h"
+      ],
+      "title": "Window",
+      "type": "string"
+    },
+    "as_of": {
+      "description": "UTC observation boundary.",
+      "format": "date-time",
+      "title": "As Of",
+      "type": "string"
+    }
+  },
+  "required": [
+    "received_at",
+    "items",
+    "window",
+    "as_of"
+  ],
+  "title": "TrendsResponse",
+  "type": "object"
+}

@@ -1,0 +1,22 @@
+{
+  "type": "order.updated",
+  "schema_version": "1",
+  "event_id": "real-order-updated",
+  "timestamp_utc": "2026-10-15T10:00:00Z",
+  "source": "platform",
+  "environment": null,
+  "payload": {
+    "order_link_id": "link-1",
+    "order_id": "order-1",
+    "from_status": "ACKNOWLEDGED",
+    "to_status": "FILLED",
+    "filled_qty": "0.001",
+    "avg_fill_price": "65000.25",
+    "reason": null
+  },
+  "sequence": 1,
+  "correlation_id": null,
+  "order_id": "order-1",
+  "decision_id": null,
+  "exchange_timestamp": null
+}

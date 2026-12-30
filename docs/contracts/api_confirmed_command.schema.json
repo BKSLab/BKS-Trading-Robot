@@ -1,0 +1,15 @@
+{
+  "properties": {
+    "confirmed": {
+      "const": true,
+      "description": "Explicit confirmation for this command.",
+      "title": "Confirmed",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "confirmed"
+  ],
+  "title": "ConfirmedCommand",
+  "type": "object"
+}

@@ -1,0 +1,105 @@
+{
+  "$defs": {
+    "InternalOrderStatus": {
+      "description": "Platform-internal order lifecycle status (unified for UI).\n\nBybit status mapping is fixed separately (T2.4); `FILLED` is only\nreachable on a confirmed fill — never optimistic.",
+      "enum": [
+        "PENDING_SUBMISSION",
+        "ACKNOWLEDGED",
+        "PARTIALLY_FILLED",
+        "FILLED",
+        "CANCELED",
+        "REJECTED",
+        "UNKNOWN_SUBMISSION",
+        "UNPROTECTED"
+      ],
+      "title": "InternalOrderStatus",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "source_time": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Data time at the source (UTC); None when the source gave none.",
+      "examples": [
+        "2026-11-06T12:00:00+00:00"
+      ],
+      "title": "Source Time"
+    },
+    "received_at": {
+      "description": "When the platform received/read the data (UTC).",
+      "examples": [
+        "2026-11-06T12:00:00.150000+00:00"
+      ],
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    },
+    "is_stale": {
+      "description": "True when data is older than the freshness threshold or absent.",
+      "examples": [
+        false
+      ],
+      "title": "Is Stale",
+      "type": "boolean"
+    },
+    "environment": {
+      "description": "Platform trading environment (mode from settings).",
+      "examples": [
+        "paper"
+      ],
+      "title": "Environment",
+      "type": "string"
+    },
+    "intent_id": {
+      "description": "Durable local intent id.",
+      "examples": [
+        "intent-uuid"
+      ],
+      "title": "Intent Id",
+      "type": "string"
+    },
+    "order_link_id": {
+      "description": "Exchange idempotency identifier.",
+      "examples": [
+        "ol0123456789"
+      ],
+      "title": "Order Link Id",
+      "type": "string"
+    },
+    "status": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/InternalOrderStatus"
+        },
+        {
+          "const": "PENDING_RECONCILIATION",
+          "type": "string"
+        }
+      ],
+      "description": "PENDING on creation; replay returns recorded status.",
+      "examples": [
+        "PENDING_SUBMISSION"
+      ],
+      "title": "Status"
+    }
+  },
+  "required": [
+    "received_at",
+    "is_stale",
+    "environment",
+    "intent_id",
+    "order_link_id",
+    "status"
+  ],
+  "title": "OrderReceipt",
+  "type": "object"
+}

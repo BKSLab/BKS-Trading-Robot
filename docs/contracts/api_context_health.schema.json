@@ -1,0 +1,147 @@
+{
+  "$defs": {
+    "ContextHealth": {
+      "properties": {
+        "overall": {
+          "enum": [
+            "ok",
+            "degraded",
+            "stale",
+            "insufficient_data"
+          ],
+          "title": "Overall",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceFreshness"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "stale_sources": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Stale Sources",
+          "type": "array"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "overall"
+      ],
+      "title": "ContextHealth",
+      "type": "object"
+    },
+    "SourceFreshness": {
+      "properties": {
+        "source_id": {
+          "title": "Source Id",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "healthy",
+            "degraded",
+            "stale",
+            "unavailable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "last_success_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Success At"
+        },
+        "freshness_seconds": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Freshness Seconds"
+        }
+      },
+      "required": [
+        "source_id",
+        "name",
+        "status"
+      ],
+      "title": "SourceFreshness",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "received_at": {
+      "description": "Server UTC response time.",
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    },
+    "is_stale": {
+      "default": false,
+      "description": "Requested context is stale or unavailable.",
+      "title": "Is Stale",
+      "type": "boolean"
+    },
+    "health": {
+      "$ref": "#/$defs/ContextHealth",
+      "description": "Source and context input health."
+    },
+    "latest_snapshot_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Latest applicable snapshot time.",
+      "title": "Latest Snapshot At"
+    },
+    "snapshot_status": {
+      "description": "Snapshot freshness.",
+      "enum": [
+        "available",
+        "stale",
+        "unavailable"
+      ],
+      "title": "Snapshot Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "received_at",
+    "health",
+    "snapshot_status"
+  ],
+  "title": "ContextHealthResponse",
+  "type": "object"
+}

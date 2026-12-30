@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic records matching the bounded 2026-10-15 RSS structure, not copied articles. -->
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"
+     xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Cointelegraph.com News</title>
+    <link>https://cointelegraph.com</link>
+    <item>
+      <title>Bitcoin custody reporting update</title>
+      <pubDate>Thu, 15 Oct 2026 14:00:00 +0000</pubDate>
+      <atom:updated>2026-10-15T14:15:00+00:00</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph.com/news/bitcoin-custody-reporting</guid>
+      <link>https://cointelegraph.com/news/bitcoin-custody-reporting?utm_source=rss&amp;utm_medium=feed</link>
+      <description><![CDATA[<p>A synthetic <strong>custody</strong> excerpt.</p><script>hidden()</script>]]></description>
+      <dc:creator>Example Reporter</dc:creator>
+      <media:content url="https://images.cointelegraph.com/example.jpg" medium="image"/>
+      <enclosure url="https://images.cointelegraph.com/example.jpg" type="image/jpeg" length="100"/>
+      <category>Latest News</category>
+    </item>
+    <item>
+      <title>Ether market liquidity changes</title>
+      <pubDate>Thu, 15 Oct 2026 16:00:00 +0200</pubDate>
+      <atom:updated>2026-10-15T14:10:00Z</atom:updated>
+      <guid isPermaLink="true">https://cointelegraph.com/markets/ether-market-liquidity</guid>
+      <link>https://cointelegraph.com/markets/ether-market-liquidity</link>
+      <description>Observed market activity, without a forecast.</description>
+      <dc:creator>Example Markets Reporter</dc:creator>
+      <category>Markets</category>
+    </item>
+    <item>
+      <title>Example partner announcement</title>
+      <pubDate>Thu, 15 Oct 2026 14:00:00 +0000</pubDate>
+      <link>https://cointelegraph.com/news/example-partner</link>
+      <category>Sponsored Content</category>
+    </item>
+    <item>
+      <title>Example press release</title>
+      <pubDate>Thu, 15 Oct 2026 14:00:00 +0000</pubDate>
+      <link>https://cointelegraph.com/press-releases/example-product</link>
+      <category>Latest News</category>
+    </item>
+    <item>
+      <title>Example forecast</title>
+      <pubDate>Thu, 15 Oct 2026 14:00:00 +0000</pubDate>
+      <link>https://cointelegraph.com/markets/example-forecast</link>
+      <category>Price Predictions</category>
+    </item>
+    <item>
+      <title>Bitcoin custody reporting update</title>
+      <pubDate>Thu, 15 Oct 2026 14:00:00 +0000</pubDate>
+      <guid isPermaLink="true">https://cointelegraph.com/news/bitcoin-custody-reporting</guid>
+      <link>https://cointelegraph.com/news/bitcoin-custody-reporting?utm_campaign=repeat</link>
+      <category>Latest News</category>
+    </item>
+  </channel>
+</rss>

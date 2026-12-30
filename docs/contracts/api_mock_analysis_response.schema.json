@@ -1,0 +1,1388 @@
+{
+  "$defs": {
+    "AnalysisInput": {
+      "additionalProperties": false,
+      "description": "Bounded structured facts, never arbitrary instructions or trade commands.",
+      "properties": {
+        "schema_version": {
+          "const": "1",
+          "default": "1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "minimum": 1,
+          "title": "Snapshot Id",
+          "type": "integer"
+        },
+        "symbol": {
+          "enum": [
+            "BTCUSDT",
+            "ETHUSDT"
+          ],
+          "title": "Symbol",
+          "type": "string"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "valid_until": {
+          "format": "date-time",
+          "title": "Valid Until",
+          "type": "string"
+        },
+        "source_input_hash": {
+          "title": "Source Input Hash",
+          "type": "string"
+        },
+        "context": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MarketContextPayload"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Limitations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "snapshot_id",
+        "symbol",
+        "as_of",
+        "valid_until",
+        "source_input_hash"
+      ],
+      "title": "AnalysisInput",
+      "type": "object"
+    },
+    "AnalysisResult": {
+      "additionalProperties": false,
+      "description": "Strict observation-only output: additional fields and trading permission are invalid.",
+      "properties": {
+        "schema_version": {
+          "const": "1",
+          "default": "1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "mock_observation",
+            "insufficient_data",
+            "stale",
+            "invalid",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "valid_until": {
+          "format": "date-time",
+          "title": "Valid Until",
+          "type": "string"
+        },
+        "summary": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 200,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "title": "Limitations",
+          "type": "array"
+        },
+        "execution_allowed": {
+          "const": false,
+          "default": false,
+          "title": "Execution Allowed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "as_of",
+        "valid_until",
+        "summary"
+      ],
+      "title": "AnalysisResult",
+      "type": "object"
+    },
+    "AnalysisRun": {
+      "additionalProperties": false,
+      "description": "Reproducible input/output journal entry; measured costs may be unavailable.",
+      "properties": {
+        "analysis_run_id": {
+          "title": "Analysis Run Id",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "title": "Snapshot Id",
+          "type": "integer"
+        },
+        "environment": {
+          "enum": [
+            "paper",
+            "demo",
+            "testnet",
+            "live"
+          ],
+          "title": "Environment",
+          "type": "string"
+        },
+        "symbol": {
+          "enum": [
+            "BTCUSDT",
+            "ETHUSDT"
+          ],
+          "title": "Symbol",
+          "type": "string"
+        },
+        "mode": {
+          "const": "mock",
+          "default": "mock",
+          "title": "Mode",
+          "type": "string"
+        },
+        "provider": {
+          "const": "mock",
+          "default": "mock",
+          "title": "Provider",
+          "type": "string"
+        },
+        "model_id": {
+          "default": null,
+          "title": "Model Id",
+          "type": "null"
+        },
+        "prompt_version": {
+          "default": null,
+          "title": "Prompt Version",
+          "type": "null"
+        },
+        "analysis_version": {
+          "const": "mock-1",
+          "default": "mock-1",
+          "title": "Analysis Version",
+          "type": "string"
+        },
+        "input_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Input Hash",
+          "type": "string"
+        },
+        "input": {
+          "$ref": "#/$defs/AnalysisInput"
+        },
+        "result": {
+          "$ref": "#/$defs/AnalysisResult"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "latency_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Latency Ms"
+        },
+        "prompt_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prompt Tokens"
+        },
+        "completion_tokens": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Completion Tokens"
+        },
+        "cost_usd": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost Usd"
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Code"
+        },
+        "correlation_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Correlation Id"
+        },
+        "execution_allowed": {
+          "const": false,
+          "default": false,
+          "title": "Execution Allowed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "analysis_run_id",
+        "snapshot_id",
+        "environment",
+        "symbol",
+        "input_hash",
+        "input",
+        "result",
+        "generated_at"
+      ],
+      "title": "AnalysisRun",
+      "type": "object"
+    },
+    "ContextEvent": {
+      "description": "Событие с раздельными временем публикации, наблюдения и самого факта.",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        },
+        "event_type": {
+          "title": "Event Type",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
+        },
+        "symbols": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Symbols",
+          "type": "array"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "event_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Event Time"
+        },
+        "status": {
+          "default": "rumor",
+          "enum": [
+            "rumor",
+            "confirmed",
+            "corrected",
+            "retracted"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "enum": [
+                "info",
+                "warning",
+                "critical"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Severity"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        },
+        "source_count": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Source Count",
+          "type": "integer"
+        },
+        "cluster_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cluster Id"
+        }
+      },
+      "required": [
+        "event_type",
+        "title",
+        "observed_at"
+      ],
+      "title": "ContextEvent",
+      "type": "object"
+    },
+    "ContextEventEvidence": {
+      "description": "Короткое свидетельство события, привязанное к первоисточнику.",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        },
+        "event_id": {
+          "title": "Event Id",
+          "type": "integer"
+        },
+        "source_id": {
+          "title": "Source Id",
+          "type": "integer"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "role": {
+          "default": "secondary",
+          "enum": [
+            "primary",
+            "secondary"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "excerpt": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Excerpt"
+        },
+        "fingerprint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fingerprint"
+        },
+        "raw_item_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Raw Item Id"
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Observed At"
+        }
+      },
+      "required": [
+        "event_id",
+        "source_id",
+        "url"
+      ],
+      "title": "ContextEventEvidence",
+      "type": "object"
+    },
+    "ContextEventView": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "$ref": "#/$defs/ContextEvent"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/ContextEventEvidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "revision_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision Id"
+        },
+        "raw_item_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Raw Item Ids",
+          "type": "array"
+        },
+        "language": {
+          "default": "und",
+          "title": "Language",
+          "type": "string"
+        },
+        "canonical_url": {
+          "default": "",
+          "title": "Canonical Url",
+          "type": "string"
+        },
+        "fingerprint": {
+          "default": "",
+          "title": "Fingerprint",
+          "type": "string"
+        },
+        "primary": {
+          "default": false,
+          "title": "Primary",
+          "type": "boolean"
+        },
+        "significance_score": {
+          "default": "0",
+          "title": "Significance Score",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "title": "ContextEventView",
+      "type": "object"
+    },
+    "ContextHealth": {
+      "properties": {
+        "overall": {
+          "enum": [
+            "ok",
+            "degraded",
+            "stale",
+            "insufficient_data"
+          ],
+          "title": "Overall",
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/SourceFreshness"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "stale_sources": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Stale Sources",
+          "type": "array"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "overall"
+      ],
+      "title": "ContextHealth",
+      "type": "object"
+    },
+    "ContextMetricSample": {
+      "description": "Числовое наблюдение без смешения публикации и получения платформой.",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        },
+        "metric_name": {
+          "title": "Metric Name",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "period": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Id"
+        },
+        "version": {
+          "default": "1",
+          "title": "Version",
+          "type": "string"
+        },
+        "raw_item_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Raw Item Id"
+        }
+      },
+      "required": [
+        "metric_name",
+        "value",
+        "observed_at"
+      ],
+      "title": "ContextMetricSample",
+      "type": "object"
+    },
+    "ContextTrend": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "operational_alert",
+            "macro_upcoming",
+            "news_burst",
+            "market_sentiment_change",
+            "stale_data"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "window": {
+          "enum": [
+            "1h",
+            "6h",
+            "24h",
+            "72h"
+          ],
+          "title": "Window",
+          "type": "string"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "symbols": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Symbols",
+          "type": "array"
+        },
+        "significance_score": {
+          "title": "Significance Score",
+          "type": "string"
+        },
+        "event_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Event Ids",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "features": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Features",
+          "type": "object"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "window",
+        "as_of",
+        "significance_score",
+        "detail"
+      ],
+      "title": "ContextTrend",
+      "type": "object"
+    },
+    "Decision": {
+      "additionalProperties": false,
+      "description": "Stored strategy refusal; action/permission cannot be changed by an analysis response.",
+      "properties": {
+        "decision_id": {
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "signal_id": {
+          "title": "Signal Id",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "title": "Snapshot Id",
+          "type": "integer"
+        },
+        "analysis_run_id": {
+          "title": "Analysis Run Id",
+          "type": "string"
+        },
+        "environment": {
+          "enum": [
+            "paper",
+            "demo",
+            "testnet",
+            "live"
+          ],
+          "title": "Environment",
+          "type": "string"
+        },
+        "symbol": {
+          "enum": [
+            "BTCUSDT",
+            "ETHUSDT"
+          ],
+          "title": "Symbol",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "action": {
+          "const": "no_trade",
+          "default": "no_trade",
+          "title": "Action",
+          "type": "string"
+        },
+        "outcome": {
+          "const": "not_executed",
+          "default": "not_executed",
+          "title": "Outcome",
+          "type": "string"
+        },
+        "engine_mode": {
+          "const": "stub",
+          "default": "stub",
+          "title": "Engine Mode",
+          "type": "string"
+        },
+        "strategy_version": {
+          "const": "no-trade-stub-v1",
+          "default": "no-trade-stub-v1",
+          "title": "Strategy Version",
+          "type": "string"
+        },
+        "execution_allowed": {
+          "const": false,
+          "default": false,
+          "title": "Execution Allowed",
+          "type": "boolean"
+        },
+        "reason_codes": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Reason Codes",
+          "type": "array"
+        },
+        "input_hash": {
+          "title": "Input Hash",
+          "type": "string"
+        },
+        "trace": {
+          "$ref": "#/$defs/DecisionTrace"
+        },
+        "correlation_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Correlation Id"
+        }
+      },
+      "required": [
+        "decision_id",
+        "signal_id",
+        "snapshot_id",
+        "analysis_run_id",
+        "environment",
+        "symbol",
+        "created_at",
+        "reason_codes",
+        "input_hash"
+      ],
+      "title": "Decision",
+      "type": "object"
+    },
+    "DecisionTrace": {
+      "additionalProperties": false,
+      "description": "Explicit downstream links; no-trade decisions have no fabricated fills or PnL.",
+      "properties": {
+        "risk_check_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Risk Check Id"
+        },
+        "order_intent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Order Intent Id"
+        },
+        "order_link_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Order Link Id"
+        },
+        "exchange_order_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exchange Order Id"
+        },
+        "fill_exec_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Fill Exec Ids",
+          "type": "array"
+        },
+        "trade_cycle_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trade Cycle Id"
+        },
+        "realized_pnl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Realized Pnl"
+        }
+      },
+      "title": "DecisionTrace",
+      "type": "object"
+    },
+    "MarketContextPayload": {
+      "additionalProperties": false,
+      "description": "Bounded input for UI/analysis; extra keys (including commands) forbidden.",
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "symbols": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Symbols",
+          "type": "array"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "valid_until": {
+          "format": "date-time",
+          "title": "Valid Until",
+          "type": "string"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "health": {
+          "$ref": "#/$defs/ContextHealth"
+        },
+        "market_regime_context": {
+          "$ref": "#/$defs/MarketRegimeContext"
+        },
+        "upcoming_events": {
+          "items": {
+            "$ref": "#/$defs/ContextEventView"
+          },
+          "maxItems": 200,
+          "title": "Upcoming Events",
+          "type": "array"
+        },
+        "recent_events": {
+          "items": {
+            "$ref": "#/$defs/ContextEventView"
+          },
+          "maxItems": 200,
+          "title": "Recent Events",
+          "type": "array"
+        },
+        "aggregate_metrics": {
+          "items": {
+            "$ref": "#/$defs/ContextMetricSample"
+          },
+          "maxItems": 1000,
+          "title": "Aggregate Metrics",
+          "type": "array"
+        },
+        "trends": {
+          "items": {
+            "$ref": "#/$defs/ContextTrend"
+          },
+          "title": "Trends",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/ContextEventEvidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "input_item_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Input Item Ids",
+          "type": "array"
+        },
+        "input_hash": {
+          "title": "Input Hash",
+          "type": "string"
+        },
+        "detector_config": {
+          "title": "Detector Config",
+          "type": "object"
+        },
+        "narrative": {
+          "title": "Narrative",
+          "type": "string"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "model_id": {
+          "default": null,
+          "title": "Model Id",
+          "type": "null"
+        },
+        "prompt_version": {
+          "default": null,
+          "title": "Prompt Version",
+          "type": "null"
+        },
+        "analysis_run_id": {
+          "default": null,
+          "title": "Analysis Run Id",
+          "type": "null"
+        }
+      },
+      "required": [
+        "symbols",
+        "as_of",
+        "valid_until",
+        "generated_at",
+        "health",
+        "market_regime_context",
+        "input_hash",
+        "detector_config",
+        "narrative"
+      ],
+      "title": "MarketContextPayload",
+      "type": "object"
+    },
+    "MarketRegimeContext": {
+      "properties": {
+        "risk_level": {
+          "enum": [
+            "unknown",
+            "normal",
+            "elevated"
+          ],
+          "title": "Risk Level",
+          "type": "string"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasons",
+          "type": "array"
+        }
+      },
+      "required": [
+        "risk_level"
+      ],
+      "title": "MarketRegimeContext",
+      "type": "object"
+    },
+    "Signal": {
+      "additionalProperties": false,
+      "description": "Context observation linked to a journaled mock analysis, not a buy/sell signal.",
+      "properties": {
+        "signal_id": {
+          "title": "Signal Id",
+          "type": "string"
+        },
+        "environment": {
+          "enum": [
+            "paper",
+            "demo",
+            "testnet",
+            "live"
+          ],
+          "title": "Environment",
+          "type": "string"
+        },
+        "symbol": {
+          "enum": [
+            "BTCUSDT",
+            "ETHUSDT"
+          ],
+          "title": "Symbol",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "title": "Snapshot Id",
+          "type": "integer"
+        },
+        "analysis_run_id": {
+          "title": "Analysis Run Id",
+          "type": "string"
+        },
+        "input_hash": {
+          "title": "Input Hash",
+          "type": "string"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "kind": {
+          "const": "context_observation",
+          "default": "context_observation",
+          "title": "Kind",
+          "type": "string"
+        },
+        "analysis_status": {
+          "enum": [
+            "mock_observation",
+            "insufficient_data",
+            "stale",
+            "invalid",
+            "failed"
+          ],
+          "title": "Analysis Status",
+          "type": "string"
+        },
+        "execution_allowed": {
+          "const": false,
+          "default": false,
+          "title": "Execution Allowed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "signal_id",
+        "environment",
+        "symbol",
+        "snapshot_id",
+        "analysis_run_id",
+        "input_hash",
+        "observed_at",
+        "analysis_status"
+      ],
+      "title": "Signal",
+      "type": "object"
+    },
+    "SourceFreshness": {
+      "properties": {
+        "source_id": {
+          "title": "Source Id",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "healthy",
+            "degraded",
+            "stale",
+            "unavailable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "last_success_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Success At"
+        },
+        "freshness_seconds": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Freshness Seconds"
+        }
+      },
+      "required": [
+        "source_id",
+        "name",
+        "status"
+      ],
+      "title": "SourceFreshness",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "mode": {
+      "const": "mock",
+      "default": "mock",
+      "description": "Local deterministic mock; no LLM provider.",
+      "title": "Mode",
+      "type": "string"
+    },
+    "execution_allowed": {
+      "const": false,
+      "default": false,
+      "description": "This operation can never trade.",
+      "title": "Execution Allowed",
+      "type": "boolean"
+    },
+    "analysis": {
+      "$ref": "#/$defs/AnalysisRun",
+      "description": "Journaled bounded input, versions and observation/error."
+    },
+    "signal": {
+      "$ref": "#/$defs/Signal",
+      "description": "Context observation, never a directional trading signal."
+    },
+    "decision": {
+      "$ref": "#/$defs/Decision",
+      "description": "Mandatory no_trade decision and explicit downstream trace."
+    },
+    "is_replay": {
+      "description": "Same input/version returned an existing immutable run.",
+      "title": "Is Replay",
+      "type": "boolean"
+    },
+    "is_stale": {
+      "description": "The recorded result is expired or lacks valid current data.",
+      "title": "Is Stale",
+      "type": "boolean"
+    },
+    "received_at": {
+      "description": "Server UTC response time.",
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "analysis",
+    "signal",
+    "decision",
+    "is_replay",
+    "is_stale",
+    "received_at"
+  ],
+  "title": "MockAnalysisResponse",
+  "type": "object"
+}

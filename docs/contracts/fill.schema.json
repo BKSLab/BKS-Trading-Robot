@@ -1,0 +1,128 @@
+{
+  "$defs": {
+    "OrderSide": {
+      "description": "Order side (Bybit wire values).",
+      "enum": [
+        "Buy",
+        "Sell"
+      ],
+      "title": "OrderSide",
+      "type": "string"
+    }
+  },
+  "description": "Fact of execution; `exec_id` is the platform-wide deduplication key.",
+  "properties": {
+    "exec_id": {
+      "title": "Exec Id",
+      "type": "string"
+    },
+    "environment": {
+      "anyOf": [
+        {
+          "enum": [
+            "paper",
+            "demo",
+            "testnet",
+            "live"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Trading environment.",
+      "title": "Environment"
+    },
+    "order_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Order Id"
+    },
+    "order_link_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Order Link Id"
+    },
+    "symbol": {
+      "title": "Symbol",
+      "type": "string"
+    },
+    "side": {
+      "$ref": "#/$defs/OrderSide"
+    },
+    "price": {
+      "title": "Price",
+      "type": "string"
+    },
+    "qty": {
+      "title": "Qty",
+      "type": "string"
+    },
+    "fee": {
+      "description": "Fee in fee_asset (spot: execFee).",
+      "title": "Fee",
+      "type": "string"
+    },
+    "fee_asset": {
+      "examples": [
+        "USDT"
+      ],
+      "title": "Fee Asset",
+      "type": "string"
+    },
+    "is_maker": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Maker side when known.",
+      "title": "Is Maker"
+    },
+    "exchange_time": {
+      "description": "Exchange execution timestamp (UTC).",
+      "format": "date-time",
+      "title": "Exchange Time",
+      "type": "string"
+    },
+    "observed_at": {
+      "description": "Platform receive timestamp (UTC).",
+      "format": "date-time",
+      "title": "Observed At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "exec_id",
+    "symbol",
+    "side",
+    "price",
+    "qty",
+    "fee",
+    "fee_asset",
+    "exchange_time",
+    "observed_at"
+  ],
+  "title": "Fill",
+  "type": "object"
+}

@@ -1,0 +1,78 @@
+{
+  "description": "OHLCV candle; `is_closed` mirrors the Bybit `confirm` flag.",
+  "properties": {
+    "symbol": {
+      "examples": [
+        "BTCUSDT"
+      ],
+      "title": "Symbol",
+      "type": "string"
+    },
+    "interval": {
+      "description": "Kline interval, e.g. 1, 5, 15, 60.",
+      "examples": [
+        "1"
+      ],
+      "title": "Interval",
+      "type": "string"
+    },
+    "open_time": {
+      "description": "Candle open time (UTC).",
+      "format": "date-time",
+      "title": "Open Time",
+      "type": "string"
+    },
+    "open": {
+      "title": "Open",
+      "type": "string"
+    },
+    "high": {
+      "title": "High",
+      "type": "string"
+    },
+    "low": {
+      "title": "Low",
+      "type": "string"
+    },
+    "close": {
+      "title": "Close",
+      "type": "string"
+    },
+    "volume": {
+      "description": "Traded base volume.",
+      "title": "Volume",
+      "type": "string"
+    },
+    "turnover": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Traded quote volume.",
+      "title": "Turnover"
+    },
+    "is_closed": {
+      "default": false,
+      "description": "True when the candle is finalized.",
+      "title": "Is Closed",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "symbol",
+    "interval",
+    "open_time",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "title": "Candle",
+  "type": "object"
+}

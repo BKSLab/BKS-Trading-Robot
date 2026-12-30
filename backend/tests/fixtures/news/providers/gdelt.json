@@ -1,0 +1,8 @@
+{
+  "articles": [
+    {"url": "https://www.example.com/news/test-bitcoin-report?utm_source=gdelt", "url_mobile": "https://m.example.com/news/test-bitcoin-report", "title": "[TEST] Bitcoin &amp; Ethereum market report", "seendate": "20261015T160000Z", "socialimage": "https://example.com/image.jpg", "domain": "example.com", "language": "English", "sourcecountry": "United States"},
+    {"url": "https://www.example.com/news/test-bitcoin-report?utm_medium=duplicate", "title": "[TEST] Bitcoin &amp; Ethereum market report", "seendate": "20261015T160100Z", "domain": "example.com", "language": "English", "sourcecountry": "United States"},
+    {"url": "http://news.example.org/test-ethereum-update", "title": "[TEST] Ethereum infrastructure update", "seendate": "20261015T160200Z", "domain": "example.org", "language": "English", "sourcecountry": "United Kingdom"},
+    {"url": "https://example.net/test-paid-placement", "title": "Sponsored: [TEST] Partner placement", "seendate": "20261015T160300Z", "domain": "example.net", "language": "English"}
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "$defs": {
+    "BookLevel": {
+      "description": "One order book level: absolute price and size.",
+      "properties": {
+        "price": {
+          "title": "Price",
+          "type": "string"
+        },
+        "qty": {
+          "title": "Qty",
+          "type": "string"
+        }
+      },
+      "required": [
+        "price",
+        "qty"
+      ],
+      "title": "BookLevel",
+      "type": "object"
+    }
+  },
+  "description": "Local order book snapshot with derived metrics.\n\nLevel ordering is an invariant: bids descending, asks ascending — a\nviolation means a mapper/book-build bug and must fail fast.",
+  "properties": {
+    "symbol": {
+      "examples": [
+        "BTCUSDT"
+      ],
+      "title": "Symbol",
+      "type": "string"
+    },
+    "bids": {
+      "items": {
+        "$ref": "#/$defs/BookLevel"
+      },
+      "title": "Bids",
+      "type": "array"
+    },
+    "asks": {
+      "items": {
+        "$ref": "#/$defs/BookLevel"
+      },
+      "title": "Asks",
+      "type": "array"
+    },
+    "update_id": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Bybit `u` (update id); 1 = full reset.",
+      "title": "Update Id"
+    },
+    "sequence": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Bybit `seq` (cross-sequence).",
+      "title": "Sequence"
+    },
+    "exchange_time": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Matching-engine time `cts` when known (UTC).",
+      "title": "Exchange Time"
+    },
+    "received_at": {
+      "description": "Platform receive timestamp (UTC).",
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    },
+    "is_snapshot": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "A full exchange WS snapshot.",
+      "title": "Is Snapshot"
+    }
+  },
+  "required": [
+    "symbol",
+    "bids",
+    "asks",
+    "received_at"
+  ],
+  "title": "OrderBook",
+  "type": "object"
+}

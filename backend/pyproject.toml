@@ -1,0 +1,34 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B", "ASYNC", "SIM", "RUF"]
+# RUF001/RUF002/RUF003: строковые литералы (doc=/comment= у колонок, f-строки
+# __repr__), докстринги и комментарии двуязычные (русские пояснения с
+# латинскими терминами вроде TP/SL/fill) — проверка «неоднозначных символов»
+# шумит на каждой кириллической букве, не выявляя реальных дефектов.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+# Test helpers poll external state (fake servers, worker metrics); bounded
+# sleep-poll loops and timeout kwargs are intentional there.
+"tests/**" = ["ASYNC109", "ASYNC110"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src"]
+warn_return_any = true
+warn_unused_configs = true
+disable_error_code = ["import-untyped"]
+
+# The domain layer is checked strictly: it must stay a pure-Python core.
+[[tool.mypy.overrides]]
+module = ["src.domain.*", "src.exceptions.*", "src.core.clock"]
+strict = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

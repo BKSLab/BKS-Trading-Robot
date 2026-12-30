@@ -1,0 +1,91 @@
+{
+  "description": "Best-known ticker snapshot for one symbol.",
+  "properties": {
+    "symbol": {
+      "examples": [
+        "BTCUSDT"
+      ],
+      "title": "Symbol",
+      "type": "string"
+    },
+    "last_price": {
+      "examples": [
+        "65000.12"
+      ],
+      "title": "Last Price",
+      "type": "string"
+    },
+    "bid1_price": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Best bid at snapshot time.",
+      "title": "Bid1 Price"
+    },
+    "ask1_price": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Best ask at snapshot time.",
+      "title": "Ask1 Price"
+    },
+    "high_price_24h": {
+      "description": "24h high.",
+      "title": "High Price 24H",
+      "type": "string"
+    },
+    "low_price_24h": {
+      "description": "24h low.",
+      "title": "Low Price 24H",
+      "type": "string"
+    },
+    "volume_24h": {
+      "description": "24h traded base volume.",
+      "title": "Volume 24H",
+      "type": "string"
+    },
+    "turnover_24h": {
+      "description": "24h traded quote volume.",
+      "title": "Turnover 24H",
+      "type": "string"
+    },
+    "price_change_24h": {
+      "description": "24h price change as a fraction (0.01 = +1%).",
+      "examples": [
+        "-0.0156"
+      ],
+      "title": "Price Change 24H",
+      "type": "string"
+    },
+    "observed_at": {
+      "description": "When the platform observed the tick (UTC).",
+      "format": "date-time",
+      "title": "Observed At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "symbol",
+    "last_price",
+    "high_price_24h",
+    "low_price_24h",
+    "volume_24h",
+    "turnover_24h",
+    "price_change_24h",
+    "observed_at"
+  ],
+  "title": "Ticker",
+  "type": "object"
+}

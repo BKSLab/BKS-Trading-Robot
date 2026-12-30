@@ -1,0 +1,268 @@
+{
+  "$defs": {
+    "EquityPoint": {
+      "properties": {
+        "time": {
+          "format": "date-time",
+          "title": "Time",
+          "type": "string"
+        },
+        "equity_usdt": {
+          "title": "Equity Usdt",
+          "type": "string"
+        },
+        "drawdown_pct": {
+          "default": "0",
+          "title": "Drawdown Pct",
+          "type": "string"
+        }
+      },
+      "required": [
+        "time",
+        "equity_usdt"
+      ],
+      "title": "EquityPoint",
+      "type": "object"
+    },
+    "ValuedBalance": {
+      "properties": {
+        "asset": {
+          "title": "Asset",
+          "type": "string"
+        },
+        "free": {
+          "title": "Free",
+          "type": "string"
+        },
+        "locked": {
+          "title": "Locked",
+          "type": "string"
+        },
+        "value_usdt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value Usdt"
+        },
+        "price_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Price Time"
+        },
+        "is_stale": {
+          "title": "Is Stale",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "asset",
+        "free",
+        "locked",
+        "value_usdt",
+        "price_time",
+        "is_stale"
+      ],
+      "title": "ValuedBalance",
+      "type": "object"
+    }
+  },
+  "description": "USDT valuations and explicitly journal-based closed-cycle statistics.",
+  "properties": {
+    "start": {
+      "format": "date-time",
+      "title": "Start",
+      "type": "string"
+    },
+    "end": {
+      "format": "date-time",
+      "title": "End",
+      "type": "string"
+    },
+    "method": {
+      "default": "closed_cycles_v1",
+      "title": "Method",
+      "type": "string"
+    },
+    "balances": {
+      "items": {
+        "$ref": "#/$defs/ValuedBalance"
+      },
+      "title": "Balances",
+      "type": "array"
+    },
+    "equity_usdt": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Equity Usdt"
+    },
+    "realized_pnl": {
+      "default": "0",
+      "title": "Realized Pnl",
+      "type": "string"
+    },
+    "fees_paid_usdt": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fees Paid Usdt"
+    },
+    "fees_complete": {
+      "default": false,
+      "title": "Fees Complete",
+      "type": "boolean"
+    },
+    "closed_trades": {
+      "default": 0,
+      "title": "Closed Trades",
+      "type": "integer"
+    },
+    "win_rate": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Win Rate"
+    },
+    "average_win": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Average Win"
+    },
+    "average_loss": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Average Loss"
+    },
+    "profit_factor": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Profit Factor"
+    },
+    "equity_curve": {
+      "items": {
+        "$ref": "#/$defs/EquityPoint"
+      },
+      "title": "Equity Curve",
+      "type": "array"
+    },
+    "max_drawdown_pct": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Max Drawdown Pct"
+    },
+    "history_complete": {
+      "default": true,
+      "title": "History Complete",
+      "type": "boolean"
+    },
+    "source_time": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Data time at the source (UTC); None when the source gave none.",
+      "examples": [
+        "2026-11-06T12:00:00+00:00"
+      ],
+      "title": "Source Time"
+    },
+    "received_at": {
+      "description": "When the platform received/read the data (UTC).",
+      "examples": [
+        "2026-11-06T12:00:00.150000+00:00"
+      ],
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    },
+    "is_stale": {
+      "description": "True when data is older than the freshness threshold or absent.",
+      "examples": [
+        false
+      ],
+      "title": "Is Stale",
+      "type": "boolean"
+    },
+    "environment": {
+      "description": "Platform trading environment (mode from settings).",
+      "examples": [
+        "paper"
+      ],
+      "title": "Environment",
+      "type": "string"
+    }
+  },
+  "required": [
+    "start",
+    "end",
+    "received_at",
+    "is_stale",
+    "environment"
+  ],
+  "title": "PortfolioSummaryResponse",
+  "type": "object"
+}

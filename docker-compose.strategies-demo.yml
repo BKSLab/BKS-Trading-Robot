@@ -1,0 +1,22 @@
+# Add after docker-compose.demo.yml and docker-compose.hour-selection.yml.
+services:
+  backend:
+    environment:
+      AUTOPILOT_ALL_STRATEGY_DEMO: "true"
+      AUTOPILOT_SIGNAL_MODE: "scalp_demo"
+      AUTOPILOT_SELECTION_MODE: "llm"
+      AUTOPILOT_SELECTION_REVIEW_SECONDS: "1800"
+      AUTOPILOT_MAX_RUN_SECONDS: "7200"
+      AUTOPILOT_INTERVAL_SECONDS: "1"
+      TRADING_MANUAL_ORDERS_ENABLED: "true"
+      STRATEGIES_ENABLED: "true"
+      STRATEGIES_OBSERVE_LEGACY: "true"
+      STRATEGIES_SELECTOR_ENABLED: "true"
+      STRATEGIES_SHADOW_ALL_PAIRS: "true"
+      STRATEGIES_ACTIVE: '["microtrend","pullback","range_breakout","breakout_retest","vwap_reversion","orderbook_imbalance"]'
+      STRATEGIES_MARKETS: '{}'
+      STRATEGIES_REPLAY_DIRECTORY: "/app/strategy-replay"
+    volumes:
+      - type: bind
+        source: "./.local/demo/strategy-replay"
+        target: /app/strategy-replay

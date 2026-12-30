@@ -1,0 +1,26 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "snapshot_id": {
+      "description": "Durable context snapshot id.",
+      "exclusiveMinimum": 0,
+      "title": "Snapshot Id",
+      "type": "integer"
+    },
+    "symbol": {
+      "description": "Supported spot symbol.",
+      "enum": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "title": "Symbol",
+      "type": "string"
+    }
+  },
+  "required": [
+    "snapshot_id",
+    "symbol"
+  ],
+  "title": "LlmCreateRequest",
+  "type": "object"
+}

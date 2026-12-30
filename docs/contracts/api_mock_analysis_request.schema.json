@@ -1,0 +1,26 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "snapshot_id": {
+      "description": "Exact durable context snapshot to analyze.",
+      "minimum": 1,
+      "title": "Snapshot Id",
+      "type": "integer"
+    },
+    "symbol": {
+      "description": "Symbol covered by the snapshot.",
+      "enum": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "title": "Symbol",
+      "type": "string"
+    }
+  },
+  "required": [
+    "snapshot_id",
+    "symbol"
+  ],
+  "title": "MockAnalysisRequest",
+  "type": "object"
+}

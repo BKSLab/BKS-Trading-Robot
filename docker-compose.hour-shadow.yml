@@ -1,0 +1,6 @@
+# Apply after docker-compose.demo.yml and docker-compose.hour-selection.yml.
+services:
+  backend:
+    environment:
+      AUTOPILOT_SIGNAL_MODE: "scalp_shadow"
+      TRADING_MANUAL_ORDERS_ENABLED: "false"

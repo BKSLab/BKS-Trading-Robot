@@ -1,0 +1,44 @@
+# Use with docker-compose.demo.yml. The API still requires an explicit start.
+x-hourly-market: &hourly-market
+  BYBIT_TRACKED_SYMBOLS: '["BTCUSDT","ETHUSDT","SOLUSDT","XRPUSDT","ADAUSDT","LINKUSDT"]'
+
+services:
+  backend:
+    environment:
+      <<: *hourly-market
+      AUTOPILOT_ENABLED: "true"
+      AUTOPILOT_SIGNAL_MODE: "scalp_demo"
+      AUTOPILOT_SELECTION_MODE: "llm"
+      AUTOPILOT_RANK_FALLBACK_ON_ABSTAIN: "false"
+      AUTOPILOT_RANK_BY_RECENT_SIGNALS: "true"
+      AUTOPILOT_HOUR_STRATEGY_MODE: "selected"
+      AUTOPILOT_SELECTION_REVIEW_SECONDS: "1800"
+      AUTOPILOT_WATCH_SYMBOLS: '["BTCUSDT","ETHUSDT","SOLUSDT","XRPUSDT","ADAUSDT","LINKUSDT"]'
+      AUTOPILOT_SYMBOLS: '["BTCUSDT","ETHUSDT"]'
+      AUTOPILOT_MAX_RUN_SECONDS: "3600"
+      AUTOPILOT_MAX_POSITIONS: "2"
+      AUTOPILOT_INTERVAL_SECONDS: "5"
+      AUTOPILOT_POLL_SECONDS: "0.5"
+      AUTOPILOT_COOLDOWN_SECONDS: "30"
+      AUTOPILOT_ENTRY_TIMEOUT_SECONDS: "10"
+      AUTOPILOT_MAX_HOLD_SECONDS: "180"
+      AUTOPILOT_MAX_PRICE_DEVIATION_PERCENT: "0.05"
+      AUTOPILOT_MAX_COMPLETED_CYCLES: "100"
+      AUTOPILOT_TARGET_NOTIONAL: "10"
+      AUTOPILOT_MAX_ENTRY_NOTIONAL: "10"
+      RISK_MAX_OPEN_POSITIONS: "2"
+      SCALP_IMPULSE_VOLUME_MULTIPLE: "1.50"
+      SCALP_IMPULSE_BREAKOUT_BARS: "3"
+      TRADING_RUNTIME_INTERVAL_SECONDS: "1"
+      LLM_ENABLED: "false"
+      SCALP_REPLAY_DIRECTORY: "/app/scalp-replay"
+    volumes:
+      - type: bind
+        source: "./.local/demo/selection-replay"
+        target: /app/scalp-replay
+  market-stream-worker:
+    environment: *hourly-market
+  private-stream-worker:
+    environment: *hourly-market
+  reconciliation-worker:
+    environment: *hourly-market

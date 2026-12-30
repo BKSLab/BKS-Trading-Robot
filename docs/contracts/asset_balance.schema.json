@@ -1,0 +1,46 @@
+{
+  "description": "Free/locked balance of one asset (spot wallet).",
+  "properties": {
+    "asset": {
+      "examples": [
+        "BTC"
+      ],
+      "title": "Asset",
+      "type": "string"
+    },
+    "environment": {
+      "anyOf": [
+        {
+          "enum": [
+            "paper",
+            "demo",
+            "testnet",
+            "live"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Trading environment.",
+      "title": "Environment"
+    },
+    "free": {
+      "title": "Free",
+      "type": "string"
+    },
+    "locked": {
+      "title": "Locked",
+      "type": "string"
+    }
+  },
+  "required": [
+    "asset",
+    "free",
+    "locked"
+  ],
+  "title": "AssetBalance",
+  "type": "object"
+}

@@ -1,0 +1,159 @@
+{
+  "$defs": {
+    "ContextSnapshot": {
+      "description": "Версионированный снимок с явной границей входных данных as_of.",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "valid_until": {
+          "format": "date-time",
+          "title": "Valid Until",
+          "type": "string"
+        },
+        "symbols": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Symbols",
+          "type": "array"
+        },
+        "payload": {
+          "title": "Payload",
+          "type": "object"
+        },
+        "schema_version": {
+          "default": "1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Id"
+        },
+        "prompt_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prompt Version"
+        },
+        "input_item_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Input Item Ids",
+          "type": "array"
+        },
+        "generated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Generated At"
+        },
+        "input_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input Hash"
+        }
+      },
+      "required": [
+        "as_of",
+        "valid_until"
+      ],
+      "title": "ContextSnapshot",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "received_at": {
+      "description": "Server UTC response time.",
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    },
+    "is_stale": {
+      "default": false,
+      "description": "Requested context is stale or unavailable.",
+      "title": "Is Stale",
+      "type": "boolean"
+    },
+    "snapshot": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ContextSnapshot"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Latest applicable durable snapshot."
+    },
+    "status": {
+      "description": "Honest context availability.",
+      "enum": [
+        "available",
+        "stale",
+        "unavailable"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "limitations": {
+      "description": "Missing or stale input reasons.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    }
+  },
+  "required": [
+    "received_at",
+    "status"
+  ],
+  "title": "SnapshotResponse",
+  "type": "object"
+}

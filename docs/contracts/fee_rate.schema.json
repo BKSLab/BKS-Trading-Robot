@@ -1,0 +1,49 @@
+{
+  "description": "Maker/taker fee rates for one symbol (fractions, 0.001 = 0.1%).",
+  "properties": {
+    "symbol": {
+      "title": "Symbol",
+      "type": "string"
+    },
+    "environment": {
+      "anyOf": [
+        {
+          "enum": [
+            "paper",
+            "demo",
+            "testnet",
+            "live"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Trading environment.",
+      "title": "Environment"
+    },
+    "maker_fee_rate": {
+      "examples": [
+        "0.001"
+      ],
+      "title": "Maker Fee Rate",
+      "type": "string"
+    },
+    "taker_fee_rate": {
+      "examples": [
+        "0.001"
+      ],
+      "title": "Taker Fee Rate",
+      "type": "string"
+    }
+  },
+  "required": [
+    "symbol",
+    "maker_fee_rate",
+    "taker_fee_rate"
+  ],
+  "title": "FeeRate",
+  "type": "object"
+}

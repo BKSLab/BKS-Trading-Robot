@@ -1,0 +1,133 @@
+{
+  "$defs": {
+    "ClosePositionError": {
+      "properties": {
+        "cycle_id": {
+          "title": "Cycle Id",
+          "type": "string"
+        },
+        "intent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Intent Id"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cycle_id",
+        "reason"
+      ],
+      "title": "ClosePositionError",
+      "type": "object"
+    },
+    "ClosePositionItem": {
+      "properties": {
+        "cycle_id": {
+          "title": "Cycle Id",
+          "type": "string"
+        },
+        "intent_id": {
+          "title": "Intent Id",
+          "type": "string"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cycle_id",
+        "intent_id",
+        "status"
+      ],
+      "title": "ClosePositionItem",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "source_time": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Data time at the source (UTC); None when the source gave none.",
+      "examples": [
+        "2026-11-06T12:00:00+00:00"
+      ],
+      "title": "Source Time"
+    },
+    "received_at": {
+      "description": "When the platform received/read the data (UTC).",
+      "examples": [
+        "2026-11-06T12:00:00.150000+00:00"
+      ],
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    },
+    "is_stale": {
+      "description": "True when data is older than the freshness threshold or absent.",
+      "examples": [
+        false
+      ],
+      "title": "Is Stale",
+      "type": "boolean"
+    },
+    "environment": {
+      "description": "Platform trading environment (mode from settings).",
+      "examples": [
+        "paper"
+      ],
+      "title": "Environment",
+      "type": "string"
+    },
+    "mode": {
+      "default": "paper",
+      "enum": [
+        "paper",
+        "demo"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/ClosePositionItem"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "errors": {
+      "items": {
+        "$ref": "#/$defs/ClosePositionError"
+      },
+      "title": "Errors",
+      "type": "array"
+    }
+  },
+  "required": [
+    "received_at",
+    "is_stale",
+    "environment",
+    "items",
+    "errors"
+  ],
+  "title": "ClosePositionsResponse",
+  "type": "object"
+}

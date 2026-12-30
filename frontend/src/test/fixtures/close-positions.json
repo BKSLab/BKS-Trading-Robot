@@ -1,0 +1,21 @@
+{
+  "source_time": null,
+  "received_at": "2026-10-15T10:00:00Z",
+  "is_stale": false,
+  "environment": "paper",
+  "mode": "paper",
+  "items": [
+    {
+      "cycle_id": "cycle-open-1",
+      "intent_id": "exit-intent-1",
+      "status": "PENDING_SUBMISSION"
+    }
+  ],
+  "errors": [
+    {
+      "cycle_id": "cycle-protected",
+      "intent_id": null,
+      "reason": "PROTECTION_CONFLICT"
+    }
+  ]
+}

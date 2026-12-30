@@ -1,0 +1,253 @@
+{
+  "$defs": {
+    "Decision": {
+      "additionalProperties": false,
+      "description": "Stored strategy refusal; action/permission cannot be changed by an analysis response.",
+      "properties": {
+        "decision_id": {
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "signal_id": {
+          "title": "Signal Id",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "title": "Snapshot Id",
+          "type": "integer"
+        },
+        "analysis_run_id": {
+          "title": "Analysis Run Id",
+          "type": "string"
+        },
+        "environment": {
+          "enum": [
+            "paper",
+            "demo",
+            "testnet",
+            "live"
+          ],
+          "title": "Environment",
+          "type": "string"
+        },
+        "symbol": {
+          "enum": [
+            "BTCUSDT",
+            "ETHUSDT"
+          ],
+          "title": "Symbol",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "action": {
+          "const": "no_trade",
+          "default": "no_trade",
+          "title": "Action",
+          "type": "string"
+        },
+        "outcome": {
+          "const": "not_executed",
+          "default": "not_executed",
+          "title": "Outcome",
+          "type": "string"
+        },
+        "engine_mode": {
+          "const": "stub",
+          "default": "stub",
+          "title": "Engine Mode",
+          "type": "string"
+        },
+        "strategy_version": {
+          "const": "no-trade-stub-v1",
+          "default": "no-trade-stub-v1",
+          "title": "Strategy Version",
+          "type": "string"
+        },
+        "execution_allowed": {
+          "const": false,
+          "default": false,
+          "title": "Execution Allowed",
+          "type": "boolean"
+        },
+        "reason_codes": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Reason Codes",
+          "type": "array"
+        },
+        "input_hash": {
+          "title": "Input Hash",
+          "type": "string"
+        },
+        "trace": {
+          "$ref": "#/$defs/DecisionTrace"
+        },
+        "correlation_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Correlation Id"
+        }
+      },
+      "required": [
+        "decision_id",
+        "signal_id",
+        "snapshot_id",
+        "analysis_run_id",
+        "environment",
+        "symbol",
+        "created_at",
+        "reason_codes",
+        "input_hash"
+      ],
+      "title": "Decision",
+      "type": "object"
+    },
+    "DecisionTrace": {
+      "additionalProperties": false,
+      "description": "Explicit downstream links; no-trade decisions have no fabricated fills or PnL.",
+      "properties": {
+        "risk_check_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Risk Check Id"
+        },
+        "order_intent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Order Intent Id"
+        },
+        "order_link_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Order Link Id"
+        },
+        "exchange_order_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exchange Order Id"
+        },
+        "fill_exec_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Fill Exec Ids",
+          "type": "array"
+        },
+        "trade_cycle_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trade Cycle Id"
+        },
+        "realized_pnl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Realized Pnl"
+        }
+      },
+      "title": "DecisionTrace",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "items": {
+      "description": "Stored no_trade decisions in the current environment.",
+      "items": {
+        "$ref": "#/$defs/Decision"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "limit": {
+      "description": "Bounded page size.",
+      "title": "Limit",
+      "type": "integer"
+    },
+    "offset": {
+      "description": "Page offset.",
+      "title": "Offset",
+      "type": "integer"
+    },
+    "environment": {
+      "description": "Execution environment of the journal.",
+      "enum": [
+        "paper",
+        "demo",
+        "testnet",
+        "live"
+      ],
+      "title": "Environment",
+      "type": "string"
+    },
+    "received_at": {
+      "description": "Server UTC response time.",
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "items",
+    "limit",
+    "offset",
+    "environment",
+    "received_at"
+  ],
+  "title": "DecisionsResponse",
+  "type": "object"
+}

@@ -1,0 +1,104 @@
+# Isolated synthetic UI preview. Does not consume backend/.env or the main DB.
+name: bks-trading-preview
+
+x-preview-backend: &preview-backend
+  image: bks-trading-robot-backend:preview
+  env_file: ./.local/preview/backend.env
+  environment:
+    APP_NAME: BKS Trading Robot — Local Preview
+    APP_PREVIEW_MODE: "true"
+    TRADING_MODE: paper
+    LIVE_TRADING_ACKNOWLEDGED: "false"
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+    POSTGRES_DB: bks_trading_preview
+    AUTH_ALLOW_INSECURE_LOCALHOST: "true"
+    # Explicit owner decision: IP/HTTP login, no TLS termination in this deployment.
+    AUTH_ALLOW_INSECURE_HTTP: "true"
+    TRADING_MANUAL_ORDERS_ENABLED: "true"
+    TRADING_PAPER_INITIAL_USDT: "10000"
+    TRADING_PORTFOLIO_SAMPLE_SECONDS: "60"
+    RISK_DATA_MAX_AGE_SECONDS: "120"
+    RISK_MAX_ORDER_NOTIONAL: "5000"
+    RISK_MAX_OPEN_POSITIONS: "10"
+    RISK_MAX_DAILY_LOSS: "1000"
+  networks: [preview]
+
+services:
+  db:
+    image: postgres:16-alpine
+    env_file: ./.local/preview/db.env
+    environment:
+      POSTGRES_DB: bks_trading_preview
+    volumes:
+      - preview_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 4s
+      retries: 30
+    restart: unless-stopped
+    networks: [preview]
+
+  seed:
+    <<: *preview-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "-m", "scripts.seed_preview"]
+    restart: "no"
+
+  backend:
+    <<: *preview-backend
+    build: ./backend
+    networks: [preview, local-ui]
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    command: ["hypercorn", "src.main:app", "--bind", "0.0.0.0:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      start_period: 15s
+      retries: 20
+    restart: unless-stopped
+
+  # Public news only; the database and credentials remain isolated from main.
+  news-scheduler:
+    <<: *preview-backend
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    networks: [preview, local-ui]
+    command: ["python", "-m", "src.workers.news_scheduler"]
+    stop_grace_period: 20s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ""
+        VITE_PREVIEW_MODE: "true"
+    image: bks-trading-robot-frontend:preview
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5173:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/login"]
+      interval: 10s
+      timeout: 4s
+      retries: 10
+    restart: unless-stopped
+    networks: [local-ui]
+
+volumes:
+  preview_pg_data:
+
+networks:
+  preview:
+    internal: true
+  local-ui:

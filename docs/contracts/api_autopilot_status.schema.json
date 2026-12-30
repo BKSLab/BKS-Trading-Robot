@@ -1,0 +1,427 @@
+{
+  "$defs": {
+    "AutopilotControl": {
+      "additionalProperties": false,
+      "description": "One current control per environment; pause/stop never erase active work.",
+      "properties": {
+        "environment": {
+          "const": "demo",
+          "default": "demo",
+          "title": "Environment",
+          "type": "string"
+        },
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "status": {
+          "default": "stopped",
+          "enum": [
+            "stopped",
+            "running",
+            "paused",
+            "completed",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Started At"
+        },
+        "stopped_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stopped At"
+        },
+        "next_analysis_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Next Analysis At"
+        },
+        "max_completed_cycles": {
+          "default": 1,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Max Completed Cycles",
+          "type": "integer"
+        },
+        "configuration_hash": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Configuration Hash"
+        },
+        "configuration": {
+          "maxProperties": 100,
+          "title": "Configuration",
+          "type": "object"
+        },
+        "last_error": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Error"
+        },
+        "version": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "title": "AutopilotControl",
+      "type": "object"
+    },
+    "AutopilotIteration": {
+      "additionalProperties": false,
+      "description": "One immutable scheduled identity with append-only links and CAS version.",
+      "properties": {
+        "iteration_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Iteration Id",
+          "type": "string"
+        },
+        "idempotency_key": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Idempotency Key",
+          "type": "string"
+        },
+        "run_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "environment": {
+          "const": "demo",
+          "default": "demo",
+          "title": "Environment",
+          "type": "string"
+        },
+        "symbol": {
+          "default": "ETHUSDT",
+          "enum": [
+            "BTCUSDT",
+            "ETHUSDT",
+            "SOLUSDT",
+            "XRPUSDT",
+            "ADAUSDT",
+            "LINKUSDT"
+          ],
+          "title": "Symbol",
+          "type": "string"
+        },
+        "scheduled_at": {
+          "format": "date-time",
+          "title": "Scheduled At",
+          "type": "string"
+        },
+        "status": {
+          "default": "scheduled",
+          "enum": [
+            "scheduled",
+            "analyzing",
+            "awaiting_llm",
+            "validating",
+            "submitting",
+            "monitoring",
+            "completed",
+            "skipped",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Id"
+        },
+        "llm_run_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Llm Run Id"
+        },
+        "decision": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Decision"
+        },
+        "action": {
+          "anyOf": [
+            {
+              "enum": [
+                "buy",
+                "sell",
+                "hold",
+                "no_trade"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Action"
+        },
+        "reason_codes": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Reason Codes",
+          "type": "array"
+        },
+        "order_intent_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Order Intent Id"
+        },
+        "trade_cycle_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trade Cycle Id"
+        },
+        "proposal": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Proposal"
+        },
+        "metadata": {
+          "maxProperties": 100,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Code"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finished At"
+        },
+        "version": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "iteration_id",
+        "idempotency_key",
+        "run_id",
+        "scheduled_at",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "AutopilotIteration",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "configured": {
+      "title": "Configured",
+      "type": "boolean"
+    },
+    "environment": {
+      "title": "Environment",
+      "type": "string"
+    },
+    "runtime_ready": {
+      "title": "Runtime Ready",
+      "type": "boolean"
+    },
+    "supervision_active": {
+      "title": "Supervision Active",
+      "type": "boolean"
+    },
+    "selector_ready": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Selector Ready"
+    },
+    "policy": {
+      "title": "Policy",
+      "type": "object"
+    },
+    "control": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AutopilotControl"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "iterations": {
+      "items": {
+        "$ref": "#/$defs/AutopilotIteration"
+      },
+      "maxItems": 100,
+      "title": "Iterations",
+      "type": "array"
+    },
+    "received_at": {
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "configured",
+    "environment",
+    "runtime_ready",
+    "supervision_active",
+    "policy",
+    "control",
+    "iterations",
+    "received_at"
+  ],
+  "title": "AutopilotStatusResponse",
+  "type": "object"
+}

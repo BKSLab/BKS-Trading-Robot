@@ -1,0 +1,307 @@
+{
+  "$defs": {
+    "SourceView": {
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "rss",
+            "json_api",
+            "ics",
+            "html"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "url": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        },
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "priority": {
+          "default": "P2",
+          "enum": [
+            "P0",
+            "P1",
+            "P2"
+          ],
+          "title": "Priority",
+          "type": "string"
+        },
+        "language": {
+          "default": "en",
+          "title": "Language",
+          "type": "string"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "symbol_scope": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Symbol Scope",
+          "type": "array"
+        },
+        "poll_interval_seconds": {
+          "minimum": 1,
+          "title": "Poll Interval Seconds",
+          "type": "integer"
+        },
+        "timeout_seconds": {
+          "default": 30,
+          "minimum": 1,
+          "title": "Timeout Seconds",
+          "type": "integer"
+        },
+        "max_items_per_poll": {
+          "default": 100,
+          "minimum": 1,
+          "title": "Max Items Per Poll",
+          "type": "integer"
+        },
+        "parser_config": {
+          "title": "Parser Config",
+          "type": "object"
+        },
+        "credential_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Credential Ref"
+        },
+        "etag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Etag"
+        },
+        "last_modified": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Modified"
+        },
+        "last_checked_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Checked At"
+        },
+        "last_success_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Success At"
+        },
+        "last_error_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Error At"
+        },
+        "last_error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Error"
+        },
+        "consecutive_errors": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Consecutive Errors",
+          "type": "integer"
+        },
+        "health_status": {
+          "default": "healthy",
+          "enum": [
+            "healthy",
+            "degraded",
+            "stale",
+            "unavailable"
+          ],
+          "title": "Health Status",
+          "type": "string"
+        },
+        "robots_policy_checked_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Robots Policy Checked At"
+        },
+        "terms_checked_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Terms Checked At"
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Created At"
+        },
+        "updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Updated At"
+        },
+        "config_redacted": {
+          "default": false,
+          "description": "Legacy unsafe configuration was hidden.",
+          "title": "Config Redacted",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "url",
+        "poll_interval_seconds"
+      ],
+      "title": "SourceView",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "received_at": {
+      "description": "Server UTC response time.",
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    },
+    "is_stale": {
+      "default": false,
+      "description": "Requested context is stale or unavailable.",
+      "title": "Is Stale",
+      "type": "boolean"
+    },
+    "items": {
+      "description": "Registry rows with safe source configuration.",
+      "items": {
+        "$ref": "#/$defs/SourceView"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "limit": {
+      "description": "Page size.",
+      "title": "Limit",
+      "type": "integer"
+    },
+    "offset": {
+      "description": "Page offset.",
+      "title": "Offset",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "received_at",
+    "items",
+    "limit",
+    "offset"
+  ],
+  "title": "SourcesResponse",
+  "type": "object"
+}

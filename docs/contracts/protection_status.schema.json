@@ -1,0 +1,152 @@
+{
+  "$defs": {
+    "ProtectionState": {
+      "description": "State of protective orders attached to an entry.",
+      "enum": [
+        "UNPROTECTED",
+        "PENDING_CONFIRMATION",
+        "PROTECTED"
+      ],
+      "title": "ProtectionState",
+      "type": "string"
+    }
+  },
+  "description": "State of protective (TP/SL) orders attached to an entry.",
+  "properties": {
+    "entry_id": {
+      "title": "Entry Id",
+      "type": "string"
+    },
+    "environment": {
+      "anyOf": [
+        {
+          "enum": [
+            "paper",
+            "demo",
+            "testnet",
+            "live"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Trading environment.",
+      "title": "Environment"
+    },
+    "state": {
+      "$ref": "#/$defs/ProtectionState"
+    },
+    "protection_order_ids": {
+      "description": "Bound exit order ids.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Protection Order Ids",
+      "type": "array"
+    },
+    "association_verified": {
+      "default": false,
+      "description": "Child association has evidence.",
+      "title": "Association Verified",
+      "type": "boolean"
+    },
+    "evidence_reference": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Reference to demo evidence.",
+      "title": "Evidence Reference"
+    },
+    "entry_qty": {
+      "default": "0",
+      "description": "Confirmed entry base quantity.",
+      "title": "Entry Qty",
+      "type": "string"
+    },
+    "exited_qty": {
+      "default": "0",
+      "description": "Confirmed exited base quantity.",
+      "title": "Exited Qty",
+      "type": "string"
+    },
+    "checked_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Last actual verification.",
+      "title": "Checked At"
+    },
+    "stop_price": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Stop Price"
+    },
+    "take_profit_price": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Take Profit Price"
+    },
+    "protected_qty": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Entry volume covered by confirmed protection.",
+      "title": "Protected Qty"
+    },
+    "detail": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Human-readable detail, no secrets.",
+      "title": "Detail"
+    }
+  },
+  "required": [
+    "entry_id",
+    "state"
+  ],
+  "title": "ProtectionStatus",
+  "type": "object"
+}

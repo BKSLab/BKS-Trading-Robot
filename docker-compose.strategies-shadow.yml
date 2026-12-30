@@ -1,0 +1,11 @@
+# Add after the hour-selection and hour-shadow profiles.
+services:
+  backend:
+    environment:
+      STRATEGIES_ENABLED: "true"
+      STRATEGIES_SELECTOR_ENABLED: "${BTR_RESEARCH_SELECTOR_ENABLED:-false}"
+      STRATEGIES_REPLAY_DIRECTORY: "/app/strategy-replay"
+    volumes:
+      - type: bind
+        source: "./.local/demo/strategy-replay"
+        target: /app/strategy-replay

@@ -1,0 +1,71 @@
+{
+  "description": "Result of a submission attempt to the execution gateway.",
+  "properties": {
+    "accepted": {
+      "title": "Accepted",
+      "type": "boolean"
+    },
+    "environment": {
+      "anyOf": [
+        {
+          "enum": [
+            "paper",
+            "demo",
+            "testnet",
+            "live"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Trading environment.",
+      "title": "Environment"
+    },
+    "order_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Exchange order id when acknowledged.",
+      "title": "Order Id"
+    },
+    "order_link_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Order Link Id"
+    },
+    "reject_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Safe, non-sensitive reason.",
+      "title": "Reject Reason"
+    }
+  },
+  "required": [
+    "accepted"
+  ],
+  "title": "SubmissionAck",
+  "type": "object"
+}

@@ -1,0 +1,15 @@
+{
+  "retCode": 0,
+  "retMsg": "OK",
+  "result": {
+    "total": 5,
+    "list": [
+      {"title": "[TEST] Temporary Suspension of ETH Deposits and Withdrawals", "description": "<p>[TEST] Ethereum wallet maintenance.</p><nav>Sign up</nav>", "type": {"key": "maintenance_updates", "title": "Maintenance Updates"}, "tags": ["Spot", "Ethereum"], "url": "https://announcements.bybit.com/en-US/article/test-eth-wallet-service-artabc123/", "dateTimestamp": 1792022400000, "publishTime": 1792060800000},
+      {"title": "[TEST] Bitcoin market liquidity report", "description": "[TEST] Editorial BTC market information.", "type": {"key": "latest_bybit_news", "title": "Latest Bybit News"}, "tags": ["Bitcoin"], "url": "https://announcements.bybit.com/en-US/article/test-bitcoin-market-report-bltdef456/", "dateTimestamp": 1792022400000, "publishTime": 1792060860000},
+      {"title": "[TEST] ALT new listing", "description": "[TEST] Unrelated altcoin listing.", "type": {"key": "new_crypto", "title": "New Listings"}, "tags": ["Spot Listings"], "url": "https://announcements.bybit.com/en-US/article/test-alt-listing-art333/", "publishTime": 1792060920000},
+      {"title": "[TEST] Trade BTC to Win a Prize Pool", "description": "[TEST] Marketing campaign.", "type": {"key": "latest_activities", "title": "Latest Activities"}, "tags": ["BTC"], "url": "https://announcements.bybit.com/en-US/article/test-btc-campaign-art444/", "publishTime": 1792060980000},
+      {"title": "[TEST] Risk Limit Adjustment for ALT Perpetual Contracts", "description": "[TEST] Derivatives-only parameter change.", "type": {"key": "maintenance_updates", "title": "Maintenance Updates"}, "tags": ["Derivatives"], "url": "https://announcements.bybit.com/en-US/article/test-perpetual-adjustment-art555/", "publishTime": 1792061040000}
+    ]
+  },
+  "time": 1792062600000
+}

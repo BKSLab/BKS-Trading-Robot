@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic records matching the bounded 2026-10-15 RSS structure, not copied articles. -->
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"
+     xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Decrypt</title>
+    <link>https://decrypt.co</link>
+    <item>
+      <title>Bitcoin exchange reporting update</title>
+      <link>https://decrypt.co/101/bitcoin-exchange-reporting</link>
+      <pubDate>Thu, 15 Oct 2026 14:00:00 +0000</pubDate>
+      <description><![CDATA[<p>A synthetic <strong>exchange</strong> excerpt.</p><script>hidden()</script>]]></description>
+      <dc:creator>Example Reporter</dc:creator>
+      <guid isPermaLink="false">https://decrypt.co/?p=101</guid>
+      <enclosure url="https://cdn.decrypt.co/example.jpg" type="image/jpeg" length="100"/>
+      <category>Markets</category>
+      <category></category>
+      <media:thumbnail url="https://cdn.decrypt.co/example.jpg"/>
+    </item>
+    <item>
+      <title>AI infrastructure policy update</title>
+      <link>https://decrypt.co/102/ai-infrastructure-policy</link>
+      <pubDate>Thu, 15 Oct 2026 16:00:00 +0200</pubDate>
+      <description>An editorial policy report, without a forecast.</description>
+      <dc:creator>Example Policy Reporter</dc:creator>
+      <guid isPermaLink="false">https://decrypt.co/?p=102</guid>
+      <category>Artificial Intelligence</category>
+      <category>Technology</category>
+      <category/>
+    </item>
+    <item>
+      <title>Example partner announcement</title>
+      <link>https://decrypt.co/103/example-partner</link>
+      <pubDate>Thu, 15 Oct 2026 14:00:00 +0000</pubDate>
+      <guid isPermaLink="false">https://decrypt.co/?p=103</guid>
+      <category>Sponsored</category>
+    </item>
+    <item>
+      <title>Example press release</title>
+      <link>https://decrypt.co/press-releases/example-product</link>
+      <pubDate>Thu, 15 Oct 2026 14:00:00 +0000</pubDate>
+      <category>Business</category>
+    </item>
+    <item>
+      <title>Example forecast</title>
+      <link>https://decrypt.co/104/example-forecast</link>
+      <pubDate>Thu, 15 Oct 2026 14:00:00 +0000</pubDate>
+      <guid isPermaLink="false">https://decrypt.co/?p=104</guid>
+      <category>Price Prediction</category>
+    </item>
+    <item>
+      <title>Bitcoin exchange reporting update</title>
+      <link>https://decrypt.co/101/bitcoin-exchange-reporting?utm_source=repeat</link>
+      <pubDate>Thu, 15 Oct 2026 14:00:00 +0000</pubDate>
+      <guid isPermaLink="false">https://decrypt.co/?p=101</guid>
+      <category>Markets</category>
+    </item>
+  </channel>
+</rss>

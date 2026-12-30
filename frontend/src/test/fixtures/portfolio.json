@@ -1,0 +1,42 @@
+{
+  "start": "2026-10-15T00:00:00Z",
+  "end": "2026-10-15T10:00:00Z",
+  "method": "closed_cycles_v1",
+  "balances": [
+    {
+      "asset": "USDT",
+      "free": "990.000000000001",
+      "locked": "0",
+      "value_usdt": "990.000000000001",
+      "price_time": "2026-10-15T10:00:00Z",
+      "is_stale": false
+    }
+  ],
+  "equity_usdt": "990.000000000001",
+  "realized_pnl": "1.000000000001",
+  "fees_paid_usdt": "0.03",
+  "fees_complete": true,
+  "closed_trades": 2,
+  "win_rate": "0.5",
+  "average_win": "2.000000000001",
+  "average_loss": "-1",
+  "profit_factor": "2.000000000001",
+  "equity_curve": [
+    {
+      "time": "2026-10-15T09:00:00Z",
+      "equity_usdt": "1000",
+      "drawdown_pct": "0"
+    },
+    {
+      "time": "2026-10-15T10:00:00Z",
+      "equity_usdt": "990.000000000001",
+      "drawdown_pct": "0.9999999999999"
+    }
+  ],
+  "max_drawdown_pct": "0.9999999999999",
+  "history_complete": true,
+  "source_time": "2026-10-15T10:00:00Z",
+  "received_at": "2026-10-15T10:00:00Z",
+  "is_stale": false,
+  "environment": "paper"
+}

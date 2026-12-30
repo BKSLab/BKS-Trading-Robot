@@ -1,0 +1,709 @@
+{
+  "$defs": {
+    "LlmDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "buy",
+            "sell",
+            "hold",
+            "no_trade"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "reason": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 200,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "valid_until": {
+          "format": "date-time",
+          "title": "Valid Until",
+          "type": "string"
+        },
+        "proposed_trade": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TradeProposal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "action",
+        "confidence",
+        "reason",
+        "evidence_ids",
+        "valid_until",
+        "proposed_trade"
+      ],
+      "title": "LlmDecision",
+      "type": "object"
+    },
+    "LlmInput": {
+      "additionalProperties": false,
+      "description": "Journaled facts and restrictions, all treated as untrusted model input.",
+      "properties": {
+        "schema_version": {
+          "const": "1",
+          "default": "1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "exclusiveMinimum": 0,
+          "title": "Snapshot Id",
+          "type": "integer"
+        },
+        "symbol": {
+          "enum": [
+            "BTCUSDT",
+            "ETHUSDT"
+          ],
+          "title": "Symbol",
+          "type": "string"
+        },
+        "environment": {
+          "enum": [
+            "paper",
+            "demo",
+            "live"
+          ],
+          "title": "Environment",
+          "type": "string"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "valid_until": {
+          "format": "date-time",
+          "title": "Valid Until",
+          "type": "string"
+        },
+        "market_source": {
+          "enum": [
+            "preview_synthetic",
+            "bybit_public",
+            "unavailable"
+          ],
+          "title": "Market Source",
+          "type": "string"
+        },
+        "context": {
+          "maxProperties": 200,
+          "title": "Context",
+          "type": "object"
+        },
+        "market": {
+          "maxProperties": 200,
+          "title": "Market",
+          "type": "object"
+        },
+        "portfolio": {
+          "maxProperties": 200,
+          "title": "Portfolio",
+          "type": "object"
+        },
+        "limits": {
+          "maxProperties": 200,
+          "title": "Limits",
+          "type": "object"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Limitations",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "items": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 200,
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "snapshot_id",
+        "symbol",
+        "environment",
+        "as_of",
+        "valid_until",
+        "market_source",
+        "context",
+        "market",
+        "portfolio",
+        "limits"
+      ],
+      "title": "LlmInput",
+      "type": "object"
+    },
+    "LlmRun": {
+      "additionalProperties": false,
+      "properties": {
+        "run_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "environment": {
+          "enum": [
+            "paper",
+            "demo",
+            "live"
+          ],
+          "title": "Environment",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "exclusiveMinimum": 0,
+          "title": "Snapshot Id",
+          "type": "integer"
+        },
+        "symbol": {
+          "enum": [
+            "BTCUSDT",
+            "ETHUSDT"
+          ],
+          "title": "Symbol",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "running",
+            "completed",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "requested_at": {
+          "format": "date-time",
+          "title": "Requested At",
+          "type": "string"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Started At"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finished At"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "valid_until": {
+          "format": "date-time",
+          "title": "Valid Until",
+          "type": "string"
+        },
+        "input_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Input Hash",
+          "type": "string"
+        },
+        "configuration_hash": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Configuration Hash",
+          "type": "string"
+        },
+        "input_payload": {
+          "$ref": "#/$defs/LlmInput"
+        },
+        "stages": {
+          "items": {
+            "$ref": "#/$defs/LlmStage"
+          },
+          "maxItems": 6,
+          "title": "Stages",
+          "type": "array"
+        },
+        "decision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmDecision"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "validation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LlmValidation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Code"
+        },
+        "execution_allowed": {
+          "const": false,
+          "default": false,
+          "title": "Execution Allowed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "run_id",
+        "environment",
+        "snapshot_id",
+        "symbol",
+        "status",
+        "requested_at",
+        "as_of",
+        "valid_until",
+        "input_hash",
+        "configuration_hash",
+        "input_payload"
+      ],
+      "title": "LlmRun",
+      "type": "object"
+    },
+    "LlmStage": {
+      "additionalProperties": false,
+      "properties": {
+        "prompt_key": {
+          "enum": [
+            "news_extract",
+            "news_match",
+            "news_summary",
+            "situation",
+            "decision",
+            "explanation"
+          ],
+          "title": "Prompt Key",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "model_id": {
+          "title": "Model Id",
+          "type": "string"
+        },
+        "prompt_version": {
+          "title": "Prompt Version",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "running",
+            "completed",
+            "cached",
+            "failed",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Started At"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Finished At"
+        },
+        "latency_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Latency Ms"
+        },
+        "input_payload": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input Payload"
+        },
+        "output_payload": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Payload"
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Code"
+        },
+        "tokens_input": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tokens Input"
+        },
+        "tokens_output": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tokens Output"
+        },
+        "cost_usd": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost Usd"
+        },
+        "cost_amount": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost Amount"
+        },
+        "cost_currency": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cost Currency"
+        },
+        "reserved_amount": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reserved Amount"
+        },
+        "reserved_currency": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reserved Currency"
+        },
+        "cost_estimated": {
+          "default": false,
+          "title": "Cost Estimated",
+          "type": "boolean"
+        },
+        "attempts": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Attempts",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "prompt_key",
+        "title",
+        "model_id",
+        "prompt_version",
+        "status"
+      ],
+      "title": "LlmStage",
+      "type": "object"
+    },
+    "LlmValidation": {
+      "additionalProperties": false,
+      "properties": {
+        "accepted_action": {
+          "enum": [
+            "buy",
+            "sell",
+            "hold",
+            "no_trade"
+          ],
+          "title": "Accepted Action",
+          "type": "string"
+        },
+        "reason_codes": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Reason Codes",
+          "type": "array"
+        },
+        "checks": {
+          "items": {
+            "$ref": "#/$defs/LlmValidationCheck"
+          },
+          "maxItems": 100,
+          "title": "Checks",
+          "type": "array"
+        },
+        "execution_allowed": {
+          "const": false,
+          "default": false,
+          "title": "Execution Allowed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "accepted_action",
+        "reason_codes",
+        "checks"
+      ],
+      "title": "LlmValidation",
+      "type": "object"
+    },
+    "LlmValidationCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "passed"
+      ],
+      "title": "LlmValidationCheck",
+      "type": "object"
+    },
+    "TradeProposal": {
+      "additionalProperties": false,
+      "description": "Spot proposal in input symbol units; leverage is not an accepted field.",
+      "properties": {
+        "quote_notional": {
+          "title": "Quote Notional",
+          "type": "string"
+        },
+        "base_quantity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Base Quantity"
+        },
+        "entry_price": {
+          "title": "Entry Price",
+          "type": "string"
+        },
+        "stop_loss": {
+          "title": "Stop Loss",
+          "type": "string"
+        },
+        "take_profit": {
+          "title": "Take Profit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "quote_notional",
+        "base_quantity",
+        "entry_price",
+        "stop_loss",
+        "take_profit"
+      ],
+      "title": "TradeProposal",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/LlmRun"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "limit": {
+      "title": "Limit",
+      "type": "integer"
+    },
+    "offset": {
+      "title": "Offset",
+      "type": "integer"
+    },
+    "environment": {
+      "enum": [
+        "paper",
+        "demo",
+        "live"
+      ],
+      "title": "Environment",
+      "type": "string"
+    },
+    "received_at": {
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "items",
+    "limit",
+    "offset",
+    "environment",
+    "received_at"
+  ],
+  "title": "LlmRunsResponse",
+  "type": "object"
+}

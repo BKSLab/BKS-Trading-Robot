@@ -1,0 +1,32 @@
+{
+  "properties": {
+    "username": {
+      "description": "Administrator username.",
+      "examples": [
+        "admin"
+      ],
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Username",
+      "type": "string"
+    },
+    "password": {
+      "description": "Administrator password; never logged.",
+      "examples": [
+        "********"
+      ],
+      "format": "password",
+      "maxLength": 1024,
+      "minLength": 1,
+      "title": "Password",
+      "type": "string",
+      "writeOnly": true
+    }
+  },
+  "required": [
+    "username",
+    "password"
+  ],
+  "title": "LoginRequest",
+  "type": "object"
+}

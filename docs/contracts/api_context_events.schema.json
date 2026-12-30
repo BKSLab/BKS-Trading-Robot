@@ -1,0 +1,363 @@
+{
+  "$defs": {
+    "ContextEvent": {
+      "description": "Событие с раздельными временем публикации, наблюдения и самого факта.",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        },
+        "event_type": {
+          "title": "Event Type",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
+        },
+        "symbols": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Symbols",
+          "type": "array"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "event_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Event Time"
+        },
+        "status": {
+          "default": "rumor",
+          "enum": [
+            "rumor",
+            "confirmed",
+            "corrected",
+            "retracted"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "enum": [
+                "info",
+                "warning",
+                "critical"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Severity"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        },
+        "source_count": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Source Count",
+          "type": "integer"
+        },
+        "cluster_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cluster Id"
+        }
+      },
+      "required": [
+        "event_type",
+        "title",
+        "observed_at"
+      ],
+      "title": "ContextEvent",
+      "type": "object"
+    },
+    "ContextEventEvidence": {
+      "description": "Короткое свидетельство события, привязанное к первоисточнику.",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        },
+        "event_id": {
+          "title": "Event Id",
+          "type": "integer"
+        },
+        "source_id": {
+          "title": "Source Id",
+          "type": "integer"
+        },
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "role": {
+          "default": "secondary",
+          "enum": [
+            "primary",
+            "secondary"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "excerpt": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Excerpt"
+        },
+        "fingerprint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fingerprint"
+        },
+        "raw_item_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Raw Item Id"
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Observed At"
+        }
+      },
+      "required": [
+        "event_id",
+        "source_id",
+        "url"
+      ],
+      "title": "ContextEventEvidence",
+      "type": "object"
+    },
+    "ContextEventView": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "$ref": "#/$defs/ContextEvent"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/ContextEventEvidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "revision_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision Id"
+        },
+        "raw_item_ids": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Raw Item Ids",
+          "type": "array"
+        },
+        "language": {
+          "default": "und",
+          "title": "Language",
+          "type": "string"
+        },
+        "canonical_url": {
+          "default": "",
+          "title": "Canonical Url",
+          "type": "string"
+        },
+        "fingerprint": {
+          "default": "",
+          "title": "Fingerprint",
+          "type": "string"
+        },
+        "primary": {
+          "default": false,
+          "title": "Primary",
+          "type": "boolean"
+        },
+        "significance_score": {
+          "default": "0",
+          "title": "Significance Score",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "title": "ContextEventView",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "received_at": {
+      "description": "Server UTC response time.",
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    },
+    "is_stale": {
+      "default": false,
+      "description": "Requested context is stale or unavailable.",
+      "title": "Is Stale",
+      "type": "boolean"
+    },
+    "items": {
+      "description": "Facts with provenance and evidence.",
+      "items": {
+        "$ref": "#/$defs/ContextEventView"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "limit": {
+      "description": "Page size.",
+      "title": "Limit",
+      "type": "integer"
+    },
+    "offset": {
+      "description": "Page offset.",
+      "title": "Offset",
+      "type": "integer"
+    },
+    "as_of": {
+      "description": "No facts observed after this boundary are included.",
+      "format": "date-time",
+      "title": "As Of",
+      "type": "string"
+    }
+  },
+  "required": [
+    "received_at",
+    "items",
+    "limit",
+    "offset",
+    "as_of"
+  ],
+  "title": "EventsResponse",
+  "type": "object"
+}

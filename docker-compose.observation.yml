@@ -1,0 +1,94 @@
+# Mainnet observation and real market data, with isolated PAPER history.
+name: bks-trading-observation
+
+x-observation-backend: &observation-backend
+  image: bks-trading-robot-backend:observation
+  env_file:
+    - ./backend/.env
+    - ./.local/observation/backend.env
+  environment:
+    APP_NAME: BKS Trading Robot
+    APP_PREVIEW_MODE: "false"
+    TRADING_MODE: paper
+    LIVE_TRADING_ACKNOWLEDGED: "false"
+    TRADING_MANUAL_ORDERS_ENABLED: "false"
+    BYBIT_OBSERVATION_ENABLED: "true"
+    AUTH_ALLOW_INSECURE_HTTP: "true"
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+    POSTGRES_DB: bks_trading_observation
+    # This deployment observes; analysis remains available in the existing preview.
+    LLM_ENABLED: "false"
+  networks: [observation]
+
+services:
+  db:
+    image: postgres:16-alpine
+    env_file: ./.local/observation/db.env
+    volumes: [observation_pg_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 4s
+      retries: 30
+    restart: unless-stopped
+    networks: [observation]
+
+  backend:
+    <<: *observation-backend
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["hypercorn", "src.main:app", "--bind", "0.0.0.0:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      start_period: 15s
+      retries: 20
+    restart: unless-stopped
+
+  market-stream-worker:
+    <<: *observation-backend
+    environment:
+      APP_PREVIEW_MODE: "false"
+      TRADING_MODE: paper
+      LIVE_TRADING_ACKNOWLEDGED: "false"
+      TRADING_MANUAL_ORDERS_ENABLED: "false"
+      BYBIT_OBSERVATION_ENABLED: "false"
+      AUTH_ALLOW_INSECURE_HTTP: "true"
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: bks_trading_observation
+      LLM_ENABLED: "false"
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: ["python", "-m", "src.workers.stream_worker"]
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ""
+        VITE_PREVIEW_MODE: "false"
+    image: bks-trading-robot-frontend:observation
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports: ["127.0.0.1:${OBSERVATION_WEB_PORT:-5174}:80"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/login"]
+      interval: 10s
+      timeout: 4s
+      retries: 10
+    restart: unless-stopped
+    networks: [observation]
+
+volumes:
+  observation_pg_data:
+
+networks:
+  observation:

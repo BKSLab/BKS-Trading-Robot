@@ -1,0 +1,19 @@
+{
+  "description": "One order book level: absolute price and size.",
+  "properties": {
+    "price": {
+      "title": "Price",
+      "type": "string"
+    },
+    "qty": {
+      "title": "Qty",
+      "type": "string"
+    }
+  },
+  "required": [
+    "price",
+    "qty"
+  ],
+  "title": "BookLevel",
+  "type": "object"
+}

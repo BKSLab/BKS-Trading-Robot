@@ -1,0 +1,297 @@
+{
+  "$defs": {
+    "InternalOrderStatus": {
+      "description": "Platform-internal order lifecycle status (unified for UI).\n\nBybit status mapping is fixed separately (T2.4); `FILLED` is only\nreachable on a confirmed fill — never optimistic.",
+      "enum": [
+        "PENDING_SUBMISSION",
+        "ACKNOWLEDGED",
+        "PARTIALLY_FILLED",
+        "FILLED",
+        "CANCELED",
+        "REJECTED",
+        "UNKNOWN_SUBMISSION",
+        "UNPROTECTED"
+      ],
+      "title": "InternalOrderStatus",
+      "type": "string"
+    },
+    "OrderFilter": {
+      "description": "Spot `orderFilter` values (ADR-0002).\n\nORDER — обычный ордер; TP_SL — резервирует актив до срабатывания защиты;\nSTOP_ORDER — резерв после триггера.",
+      "enum": [
+        "Order",
+        "tpslOrder",
+        "StopOrder"
+      ],
+      "title": "OrderFilter",
+      "type": "string"
+    },
+    "OrderSide": {
+      "description": "Order side (Bybit wire values).",
+      "enum": [
+        "Buy",
+        "Sell"
+      ],
+      "title": "OrderSide",
+      "type": "string"
+    },
+    "OrderType": {
+      "description": "Spot order type (Bybit wire values).",
+      "enum": [
+        "Limit",
+        "Market"
+      ],
+      "title": "OrderType",
+      "type": "string"
+    }
+  },
+  "description": "Exchange order state mirrored from Bybit (never optimistic).",
+  "properties": {
+    "environment": {
+      "anyOf": [
+        {
+          "enum": [
+            "paper",
+            "demo",
+            "testnet",
+            "live"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Trading environment.",
+      "title": "Environment"
+    },
+    "order_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Exchange order id; None until the exchange acknowledges.",
+      "title": "Order Id"
+    },
+    "order_link_id": {
+      "title": "Order Link Id",
+      "type": "string"
+    },
+    "symbol": {
+      "title": "Symbol",
+      "type": "string"
+    },
+    "side": {
+      "$ref": "#/$defs/OrderSide"
+    },
+    "order_type": {
+      "$ref": "#/$defs/OrderType"
+    },
+    "qty": {
+      "title": "Qty",
+      "type": "string"
+    },
+    "price": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Price"
+    },
+    "filled_qty": {
+      "default": "0",
+      "title": "Filled Qty",
+      "type": "string"
+    },
+    "avg_fill_price": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Avg Fill Price"
+    },
+    "status": {
+      "$ref": "#/$defs/InternalOrderStatus"
+    },
+    "exchange_status": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Original exchange order status.",
+      "title": "Exchange Status"
+    },
+    "stop_order_type": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Exchange protective order type.",
+      "title": "Stop Order Type"
+    },
+    "trigger_price": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Conditional trigger price.",
+      "title": "Trigger Price"
+    },
+    "take_profit": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Attached take-profit price.",
+      "title": "Take Profit"
+    },
+    "stop_loss": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Attached stop-loss price.",
+      "title": "Stop Loss"
+    },
+    "tp_limit_price": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Native TP limit price.",
+      "title": "Tp Limit Price"
+    },
+    "sl_limit_price": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Native SL limit price.",
+      "title": "Sl Limit Price"
+    },
+    "order_filter": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OrderFilter"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Explicit supported order filter; never inferred from stop_order_type."
+    },
+    "leaves_qty": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Remaining order quantity.",
+      "title": "Leaves Qty"
+    },
+    "oco_trigger_by": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Exchange OCO trigger state.",
+      "title": "Oco Trigger By"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    },
+    "exchange_updated_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Exchange order timestamp; absent until an exchange snapshot is observed.",
+      "title": "Exchange Updated At"
+    }
+  },
+  "required": [
+    "order_link_id",
+    "symbol",
+    "side",
+    "order_type",
+    "qty",
+    "status",
+    "created_at",
+    "updated_at"
+  ],
+  "title": "ExchangeOrder",
+  "type": "object"
+}

@@ -1,0 +1,22 @@
+{
+  "schema_version": "1",
+  "schema_version_policy": "Integer major as a string. Breaking change (field removal/rename, type or semantics change) bumps the major; adding an optional field is backward compatible and does not. See src/domain/events.py docstring.",
+  "channels": [
+    "market.ticker",
+    "market.kline",
+    "market.orderbook",
+    "market.trade",
+    "account.balance",
+    "order.updated",
+    "execution.created",
+    "risk.alert",
+    "news.item",
+    "context.updated",
+    "decision.created",
+    "system.status",
+    "context.event_added",
+    "context.event_updated",
+    "context.snapshot_ready",
+    "context.source_unhealthy"
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "$defs": {
+    "ConnectionState": {
+      "description": "Connectivity state of a long-lived external connection.",
+      "enum": [
+        "CONNECTED",
+        "DEGRADED",
+        "STALE",
+        "DISCONNECTED"
+      ],
+      "title": "ConnectionState",
+      "type": "string"
+    }
+  },
+  "description": "Observed state of one long-lived connection (WS/REST feed).",
+  "properties": {
+    "component": {
+      "description": "Connection name, e.g. bybit.ws.public.",
+      "examples": [
+        "bybit.ws.public"
+      ],
+      "title": "Component",
+      "type": "string"
+    },
+    "state": {
+      "$ref": "#/$defs/ConnectionState"
+    },
+    "last_message_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Last received message time (UTC).",
+      "title": "Last Message At"
+    },
+    "detail": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Human-readable detail, no secrets.",
+      "title": "Detail"
+    }
+  },
+  "required": [
+    "component",
+    "state"
+  ],
+  "title": "ConnectionStatus",
+  "type": "object"
+}

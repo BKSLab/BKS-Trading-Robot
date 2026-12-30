@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic Arc records matching the verified bounded gzip RSS structure, 2026-10-15. -->
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"
+     xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>CoinDesk: Bitcoin, Ethereum, Crypto News and Price Data</title><link>https://www.coindesk.com/</link>
+    <item>
+      <title>[TEST] Bitcoin &amp; Ethereum market briefing</title>
+      <link>https://www.coindesk.com/markets/2026/10/15/test-market-briefing?utm_source=fixture</link>
+      <guid isPermaLink="false">synthetic-arc-story-one</guid>
+      <pubDate>Thu, 15 Oct 2026 12:00:00 -0400</pubDate>
+      <description><![CDATA[<p>[TEST] Short market summary.</p><nav>Subscribe now</nav><script>noise()</script>]]></description>
+      <dc:creator>Test Reporter</dc:creator>
+      <category>Markets</category><category>Bitcoin</category><category>Markets</category>
+      <content:encoded><![CDATA[<p>Full syndicated body must never be retained.</p>]]></content:encoded>
+    </item>
+    <item>
+      <title>[TEST] Sponsored partner placement</title>
+      <link>https://www.coindesk.com/business/2026/10/15/test-partner-placement</link>
+      <pubDate>Thu, 15 Oct 2026 16:01:00 +0000</pubDate>
+      <description>[TEST] Promotion rather than reporting.</description><category>Sponsored Content</category>
+    </item>
+    <item><title>[TEST] Newsletter signup</title><link>https://www.coindesk.com/newsletters</link></item>
+  </channel>
+</rss>

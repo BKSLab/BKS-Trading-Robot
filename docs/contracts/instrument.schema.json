@@ -1,0 +1,126 @@
+{
+  "$defs": {
+    "InstrumentStatus": {
+      "description": "Instrument trading status (Bybit `status` wire values).",
+      "enum": [
+        "Trading",
+        "PreLaunch",
+        "Settling",
+        "Closed",
+        "PreClosed"
+      ],
+      "title": "InstrumentStatus",
+      "type": "string"
+    }
+  },
+  "description": "Spot instrument metadata from instruments-info (cached by the platform).",
+  "properties": {
+    "symbol": {
+      "description": "Unified symbol, e.g. BTCUSDT.",
+      "examples": [
+        "BTCUSDT"
+      ],
+      "title": "Symbol",
+      "type": "string"
+    },
+    "base_coin": {
+      "description": "Base asset.",
+      "examples": [
+        "BTC"
+      ],
+      "title": "Base Coin",
+      "type": "string"
+    },
+    "quote_coin": {
+      "description": "Quote asset.",
+      "examples": [
+        "USDT"
+      ],
+      "title": "Quote Coin",
+      "type": "string"
+    },
+    "tick_size": {
+      "description": "Price step (priceFilter.tickSize).",
+      "examples": [
+        "0.01"
+      ],
+      "title": "Tick Size",
+      "type": "string"
+    },
+    "min_order_qty": {
+      "description": "Minimum order quantity (lotSizeFilter.minOrderQty).",
+      "examples": [
+        "0.0001"
+      ],
+      "title": "Min Order Qty",
+      "type": "string"
+    },
+    "max_order_qty": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Maximum order quantity (lotSizeFilter.maxOrderQty).",
+      "title": "Max Order Qty"
+    },
+    "min_order_amt": {
+      "description": "Minimum order notional in quote currency (lotSizeFilter.minOrderAmt).",
+      "examples": [
+        "5"
+      ],
+      "title": "Min Order Amt",
+      "type": "string"
+    },
+    "max_order_amt": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Maximum order notional (lotSizeFilter.maxOrderAmt).",
+      "title": "Max Order Amt"
+    },
+    "base_precision": {
+      "description": "Decimal precision of base quantity (lotSizeFilter.basePrecision).",
+      "examples": [
+        "8"
+      ],
+      "title": "Base Precision",
+      "type": "integer"
+    },
+    "quote_precision": {
+      "description": "Decimal precision of quote amount (lotSizeFilter.quotePrecision).",
+      "examples": [
+        "8"
+      ],
+      "title": "Quote Precision",
+      "type": "integer"
+    },
+    "status": {
+      "$ref": "#/$defs/InstrumentStatus",
+      "description": "Instrument trading status."
+    }
+  },
+  "required": [
+    "symbol",
+    "base_coin",
+    "quote_coin",
+    "tick_size",
+    "min_order_qty",
+    "min_order_amt",
+    "base_precision",
+    "quote_precision",
+    "status"
+  ],
+  "title": "Instrument",
+  "type": "object"
+}

@@ -1,0 +1,36 @@
+{
+  "properties": {
+    "username": {
+      "description": "Authenticated administrator.",
+      "examples": [
+        "admin"
+      ],
+      "title": "Username",
+      "type": "string"
+    },
+    "csrf_token": {
+      "description": "Send in X-CSRF-Token on mutation requests.",
+      "examples": [
+        "opaque-csrf-token"
+      ],
+      "title": "Csrf Token",
+      "type": "string"
+    },
+    "expires_at": {
+      "description": "Absolute session expiry, UTC.",
+      "examples": [
+        "2026-11-06T20:00:00Z"
+      ],
+      "format": "date-time",
+      "title": "Expires At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "username",
+    "csrf_token",
+    "expires_at"
+  ],
+  "title": "SessionResponse",
+  "type": "object"
+}

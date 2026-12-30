@@ -1,0 +1,117 @@
+{
+  "$defs": {
+    "OrderSide": {
+      "description": "Order side (Bybit wire values).",
+      "enum": [
+        "Buy",
+        "Sell"
+      ],
+      "title": "OrderSide",
+      "type": "string"
+    },
+    "TradeCycleStatus": {
+      "description": "Lifecycle of a logical trade cycle (entry, exits, costs).",
+      "enum": [
+        "OPEN",
+        "CLOSED"
+      ],
+      "title": "TradeCycleStatus",
+      "type": "string"
+    }
+  },
+  "description": "Logical trade cycle unifying entry, exits and costs.",
+  "properties": {
+    "trade_cycle_id": {
+      "title": "Trade Cycle Id",
+      "type": "string"
+    },
+    "environment": {
+      "anyOf": [
+        {
+          "enum": [
+            "paper",
+            "demo",
+            "testnet",
+            "live"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Trading environment.",
+      "title": "Environment"
+    },
+    "symbol": {
+      "title": "Symbol",
+      "type": "string"
+    },
+    "side": {
+      "$ref": "#/$defs/OrderSide"
+    },
+    "entry_fill_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Entry Fill Ids",
+      "type": "array"
+    },
+    "exit_fill_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Exit Fill Ids",
+      "type": "array"
+    },
+    "fees_total": {
+      "default": "0",
+      "title": "Fees Total",
+      "type": "string"
+    },
+    "realized_pnl": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Realized PnL in quote currency; None until closed.",
+      "title": "Realized Pnl"
+    },
+    "status": {
+      "$ref": "#/$defs/TradeCycleStatus",
+      "default": "OPEN"
+    },
+    "opened_at": {
+      "format": "date-time",
+      "title": "Opened At",
+      "type": "string"
+    },
+    "closed_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Closed At"
+    }
+  },
+  "required": [
+    "trade_cycle_id",
+    "symbol",
+    "side",
+    "opened_at"
+  ],
+  "title": "TradeCycle",
+  "type": "object"
+}

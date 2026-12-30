@@ -1,0 +1,420 @@
+{
+  "$defs": {
+    "InternalOrderStatus": {
+      "description": "Platform-internal order lifecycle status (unified for UI).\n\nBybit status mapping is fixed separately (T2.4); `FILLED` is only\nreachable on a confirmed fill — never optimistic.",
+      "enum": [
+        "PENDING_SUBMISSION",
+        "ACKNOWLEDGED",
+        "PARTIALLY_FILLED",
+        "FILLED",
+        "CANCELED",
+        "REJECTED",
+        "UNKNOWN_SUBMISSION",
+        "UNPROTECTED"
+      ],
+      "title": "InternalOrderStatus",
+      "type": "string"
+    },
+    "OrderAdmissionGuard": {
+      "additionalProperties": false,
+      "description": "Immutable original proposal boundaries rechecked before the only create attempt.",
+      "properties": {
+        "source": {
+          "default": "autopilot_v1",
+          "enum": [
+            "autopilot_v1",
+            "scalp_v1"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "llm_run_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Llm Run Id"
+        },
+        "signal_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Signal Id"
+        },
+        "valid_until": {
+          "format": "date-time",
+          "title": "Valid Until",
+          "type": "string"
+        },
+        "flow_window_start": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Flow Window Start"
+        },
+        "entry_price": {
+          "title": "Entry Price",
+          "type": "string"
+        },
+        "stop_loss": {
+          "title": "Stop Loss",
+          "type": "string"
+        },
+        "take_profit": {
+          "title": "Take Profit",
+          "type": "string"
+        },
+        "max_price_deviation_percent": {
+          "title": "Max Price Deviation Percent",
+          "type": "string"
+        },
+        "max_market_age_seconds": {
+          "default": 3,
+          "exclusiveMinimum": 0.0,
+          "maximum": 120.0,
+          "title": "Max Market Age Seconds",
+          "type": "number"
+        },
+        "max_spread_bps": {
+          "default": "3",
+          "title": "Max Spread Bps",
+          "type": "string"
+        },
+        "min_net_target_bps": {
+          "default": "8",
+          "title": "Min Net Target Bps",
+          "type": "string"
+        },
+        "exit_slippage_bps": {
+          "default": "1",
+          "title": "Exit Slippage Bps",
+          "type": "string"
+        }
+      },
+      "required": [
+        "valid_until",
+        "entry_price",
+        "stop_loss",
+        "take_profit",
+        "max_price_deviation_percent"
+      ],
+      "title": "OrderAdmissionGuard",
+      "type": "object"
+    },
+    "OrderFilter": {
+      "description": "Spot `orderFilter` values (ADR-0002).\n\nORDER — обычный ордер; TP_SL — резервирует актив до срабатывания защиты;\nSTOP_ORDER — резерв после триггера.",
+      "enum": [
+        "Order",
+        "tpslOrder",
+        "StopOrder"
+      ],
+      "title": "OrderFilter",
+      "type": "string"
+    },
+    "OrderSide": {
+      "description": "Order side (Bybit wire values).",
+      "enum": [
+        "Buy",
+        "Sell"
+      ],
+      "title": "OrderSide",
+      "type": "string"
+    },
+    "OrderType": {
+      "description": "Spot order type (Bybit wire values).",
+      "enum": [
+        "Limit",
+        "Market"
+      ],
+      "title": "OrderType",
+      "type": "string"
+    },
+    "SpotOrderRequest": {
+      "description": "Validated spot order request accepted by the trading gateway.\n\nCorresponds to POST /v5/order/create for `category=spot` (ADR-0002):\nattached takeProfit/stopLoss work only for Spot Limit; `marketUnit` is\ndeliberately absent (not supported for TP/SL and conditional orders).",
+      "properties": {
+        "symbol": {
+          "examples": [
+            "BTCUSDT"
+          ],
+          "title": "Symbol",
+          "type": "string"
+        },
+        "side": {
+          "$ref": "#/$defs/OrderSide"
+        },
+        "order_type": {
+          "$ref": "#/$defs/OrderType"
+        },
+        "qty": {
+          "description": "Order quantity in base currency.",
+          "examples": [
+            "0.001"
+          ],
+          "title": "Qty",
+          "type": "string"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Limit price; required for Limit.",
+          "title": "Price"
+        },
+        "time_in_force": {
+          "$ref": "#/$defs/TimeInForce",
+          "default": "GTC"
+        },
+        "order_link_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Client-generated idempotency key (platform generates one before sending).",
+          "title": "Order Link Id"
+        },
+        "order_filter": {
+          "$ref": "#/$defs/OrderFilter",
+          "default": "Order"
+        },
+        "admission_guard": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OrderAdmissionGuard"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "trigger_price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Native standalone Spot stop trigger price.",
+          "title": "Trigger Price"
+        },
+        "take_profit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Take-profit trigger price.",
+          "title": "Take Profit"
+        },
+        "stop_loss": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Stop-loss trigger price.",
+          "title": "Stop Loss"
+        },
+        "tp_order_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TpSlOrderType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Protection order type for take profit."
+        },
+        "sl_order_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TpSlOrderType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Protection order type for stop loss."
+        },
+        "tp_limit_price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Limit price of the TP order when tp_order_type=Limit.",
+          "title": "Tp Limit Price"
+        },
+        "sl_limit_price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Limit price of the SL order when sl_order_type=Limit.",
+          "title": "Sl Limit Price"
+        },
+        "slippage_tolerance": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exchange-enforced percentage slippage for plain Market orders.",
+          "title": "Slippage Tolerance"
+        }
+      },
+      "required": [
+        "symbol",
+        "side",
+        "order_type",
+        "qty"
+      ],
+      "title": "SpotOrderRequest",
+      "type": "object"
+    },
+    "TimeInForce": {
+      "description": "Time in force (Bybit wire values).",
+      "enum": [
+        "GTC",
+        "IOC",
+        "FOK"
+      ],
+      "title": "TimeInForce",
+      "type": "string"
+    },
+    "TpSlOrderType": {
+      "description": "Тип защитного ордера: Market или Limit (для Limit нужны limit-цены).",
+      "enum": [
+        "Market",
+        "Limit"
+      ],
+      "title": "TpSlOrderType",
+      "type": "string"
+    }
+  },
+  "description": "Platform order intent: recorded in PostgreSQL BEFORE any network call.",
+  "properties": {
+    "intent_id": {
+      "description": "Platform-internal id (PK of the intent journal).",
+      "title": "Intent Id",
+      "type": "string"
+    },
+    "environment": {
+      "anyOf": [
+        {
+          "enum": [
+            "paper",
+            "demo",
+            "testnet",
+            "live"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Trading environment.",
+      "title": "Environment"
+    },
+    "order_link_id": {
+      "description": "Client idempotency key sent to Bybit; generated before the network call.",
+      "title": "Order Link Id",
+      "type": "string"
+    },
+    "request": {
+      "$ref": "#/$defs/SpotOrderRequest"
+    },
+    "status": {
+      "$ref": "#/$defs/InternalOrderStatus",
+      "default": "PENDING_SUBMISSION"
+    },
+    "correlation_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Trace id of the operation.",
+      "title": "Correlation Id"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "intent_id",
+    "order_link_id",
+    "request",
+    "created_at"
+  ],
+  "title": "OrderIntent",
+  "type": "object"
+}

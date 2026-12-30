@@ -1,0 +1,10 @@
+FROM mcr.microsoft.com/playwright:v1.64.1-noble
+WORKDIR /workspace/frontend
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
+    CI=true \
+    BKS_E2E_ARTIFACTS=/tmp/bks-trading-robot-e2e
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+RUN npm run lint && npm run build && npm run test:e2e:check
+CMD ["npm", "run", "test:e2e"]

@@ -1,0 +1,124 @@
+{
+  "$defs": {
+    "AssetBalance": {
+      "description": "Free/locked balance of one asset (spot wallet).",
+      "properties": {
+        "asset": {
+          "examples": [
+            "BTC"
+          ],
+          "title": "Asset",
+          "type": "string"
+        },
+        "environment": {
+          "anyOf": [
+            {
+              "enum": [
+                "paper",
+                "demo",
+                "testnet",
+                "live"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Trading environment.",
+          "title": "Environment"
+        },
+        "free": {
+          "title": "Free",
+          "type": "string"
+        },
+        "locked": {
+          "title": "Locked",
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset",
+        "free",
+        "locked"
+      ],
+      "title": "AssetBalance",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "source_time": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Data time at the source (UTC); None when the source gave none.",
+      "examples": [
+        "2026-11-06T12:00:00+00:00"
+      ],
+      "title": "Source Time"
+    },
+    "received_at": {
+      "description": "When the platform received/read the data (UTC).",
+      "examples": [
+        "2026-11-06T12:00:00.150000+00:00"
+      ],
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    },
+    "is_stale": {
+      "description": "True when data is older than the freshness threshold or absent.",
+      "examples": [
+        false
+      ],
+      "title": "Is Stale",
+      "type": "boolean"
+    },
+    "environment": {
+      "description": "Platform trading environment (mode from settings).",
+      "examples": [
+        "paper"
+      ],
+      "title": "Environment",
+      "type": "string"
+    },
+    "items": {
+      "description": "Cached balances, never API credentials.",
+      "items": {
+        "$ref": "#/$defs/AssetBalance"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "last_sync": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Last successful balance sync UTC.",
+      "title": "Last Sync"
+    }
+  },
+  "required": [
+    "received_at",
+    "is_stale",
+    "environment",
+    "items"
+  ],
+  "title": "BalancesResponse",
+  "type": "object"
+}

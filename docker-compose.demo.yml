@@ -1,0 +1,112 @@
+# Isolated, manually controlled DEMO trading; never consumes mainnet credentials.
+name: bks-trading-demo
+
+x-demo-backend: &demo-backend
+  image: bks-trading-robot-backend:demo
+  env_file: ./.local/demo/backend.env
+  environment:
+    APP_NAME: BKS Trading Robot — Demo
+    APP_PREVIEW_MODE: "false"
+    TRADING_MODE: demo
+    LIVE_TRADING_ACKNOWLEDGED: "false"
+    TRADING_MANUAL_ORDERS_ENABLED: "true"
+    BYBIT_OBSERVATION_ENABLED: "false"
+    BYBIT_DEMO_REST_URL: https://api-demo.bybit.com
+    BYBIT_DEMO_WS_PUBLIC_URL: wss://stream.bybit.com/v5/public/spot
+    BYBIT_DEMO_WS_PRIVATE_URL: wss://stream-demo.bybit.com/v5/private
+    BYBIT_TRACKED_SYMBOLS: '["BTCUSDT","ETHUSDT"]'
+    RISK_MAX_ORDER_NOTIONAL: "10"
+    # Position slots come from the prepared DEMO env_file (default: one).
+    RISK_MAX_DAILY_LOSS: "1"
+    RISK_LEVERAGE_ALLOWED: "false"
+    RISK_QUOTE_ASSET: USDT
+    AUTH_ALLOW_INSECURE_HTTP: "true"
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+    POSTGRES_DB: bks_trading_demo
+  networks: [demo]
+
+services:
+  db:
+    image: postgres:16-alpine
+    env_file: ./.local/demo/db.env
+    volumes: [demo_pg_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 4s
+      retries: 30
+    restart: "no"
+    networks: [demo]
+
+  backend:
+    <<: *demo-backend
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["hypercorn", "src.main:app", "--bind", "0.0.0.0:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      start_period: 15s
+      retries: 20
+    restart: "no"
+
+  market-stream-worker:
+    <<: *demo-backend
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: ["python", "-m", "src.workers.stream_worker"]
+    restart: "no"
+
+  private-stream-worker:
+    <<: *demo-backend
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: ["python", "-m", "src.workers.private_stream_worker"]
+    restart: "no"
+
+  reconciliation-worker:
+    <<: *demo-backend
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: ["python", "-m", "src.workers.reconciliation_worker"]
+    restart: "no"
+
+  news-scheduler:
+    <<: *demo-backend
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: ["python", "-m", "src.workers.news_scheduler"]
+    restart: "no"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ""
+        VITE_PREVIEW_MODE: "false"
+    image: bks-trading-robot-frontend:demo
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports: ["127.0.0.1:${DEMO_WEB_PORT:-5175}:80"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/login"]
+      interval: 10s
+      timeout: 4s
+      retries: 10
+    restart: "no"
+    networks: [demo]
+
+volumes:
+  demo_pg_data:
+
+networks:
+  demo:

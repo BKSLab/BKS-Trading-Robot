@@ -1,0 +1,4 @@
+# Report manifests hash the exact bytes, including line endings.
+/reports/trading-runs/*/REPORT.md -text
+/reports/trading-runs/*/summary.json -text
+/reports/trading-runs/*/data/*.json -text

@@ -1,0 +1,16 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "confirmed": {
+      "const": true,
+      "description": "Explicit confirmation for this paper/demo close command.",
+      "title": "Confirmed",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "confirmed"
+  ],
+  "title": "ClosePositionsCommand",
+  "type": "object"
+}

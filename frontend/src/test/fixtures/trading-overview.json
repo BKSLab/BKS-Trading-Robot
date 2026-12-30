@@ -1,0 +1,161 @@
+{
+  "orders": {
+    "source_time": null,
+    "received_at": "2026-10-15T10:00:00Z",
+    "is_stale": false,
+    "environment": "paper",
+    "items": [
+      {
+        "intent_id": "intent-pending",
+        "order_link_id": "link-pending",
+        "status": "PENDING_RECONCILIATION",
+        "request": {
+          "symbol": "BTCUSDT",
+          "side": "Buy",
+          "order_type": "Limit",
+          "qty": "0.002",
+          "price": "65000.12",
+          "time_in_force": "GTC",
+          "order_link_id": "link-pending",
+          "order_filter": "Order",
+          "take_profit": "66000",
+          "stop_loss": "64000",
+          "tp_order_type": null,
+          "sl_order_type": null,
+          "tp_limit_price": null,
+          "sl_limit_price": null
+        },
+        "order": {
+          "environment": "paper",
+          "order_id": "raw-1",
+          "order_link_id": "link-pending",
+          "symbol": "BTCUSDT",
+          "side": "Buy",
+          "order_type": "Limit",
+          "qty": "0.002",
+          "price": "65000.12",
+          "filled_qty": "0.002",
+          "avg_fill_price": "65000.12",
+          "status": "FILLED",
+          "exchange_status": null,
+          "stop_order_type": null,
+          "trigger_price": null,
+          "take_profit": null,
+          "stop_loss": null,
+          "leaves_qty": null,
+          "oco_trigger_by": null,
+          "created_at": "2026-10-15T09:50:00Z",
+          "updated_at": "2026-10-15T09:59:50Z"
+        },
+        "confirmed_filled_qty": "0.001",
+        "executions_complete": false,
+        "created_at": "2026-10-15T09:50:00Z"
+      },
+      {
+        "intent_id": "intent-unprotected",
+        "order_link_id": "link-unprotected",
+        "status": "UNPROTECTED",
+        "request": {
+          "symbol": "BTCUSDT",
+          "side": "Buy",
+          "order_type": "Limit",
+          "qty": "0.002",
+          "price": "65000.12",
+          "time_in_force": "GTC",
+          "order_link_id": "link-unprotected",
+          "order_filter": "Order",
+          "take_profit": "66000",
+          "stop_loss": "64000",
+          "tp_order_type": null,
+          "sl_order_type": null,
+          "tp_limit_price": null,
+          "sl_limit_price": null
+        },
+        "order": null,
+        "confirmed_filled_qty": "0.001",
+        "executions_complete": true,
+        "created_at": "2026-10-15T09:50:10Z"
+      }
+    ],
+    "limit": 50,
+    "offset": 0
+  },
+  "executions": {
+    "source_time": null,
+    "received_at": "2026-10-15T10:00:00Z",
+    "is_stale": false,
+    "environment": "paper",
+    "items": [
+      {
+        "exec_id": "exec-buy",
+        "environment": "paper",
+        "order_id": "raw-1",
+        "order_link_id": "link-pending",
+        "symbol": "BTCUSDT",
+        "side": "Buy",
+        "price": "65000.12",
+        "qty": "0.001",
+        "fee": "0.01",
+        "fee_asset": "USDT",
+        "is_maker": null,
+        "exchange_time": "2026-10-15T09:59:00Z",
+        "observed_at": "2026-10-15T09:59:01Z"
+      },
+      {
+        "exec_id": "exec-sell",
+        "environment": "paper",
+        "order_id": "raw-exit",
+        "order_link_id": "link-exit",
+        "symbol": "BTCUSDT",
+        "side": "Sell",
+        "price": "65300.12",
+        "qty": "0.001",
+        "fee": "0.01",
+        "fee_asset": "USDT",
+        "is_maker": null,
+        "exchange_time": "2026-10-15T09:59:30Z",
+        "observed_at": "2026-10-15T09:59:31Z"
+      }
+    ]
+  },
+  "trades": {
+    "source_time": null,
+    "received_at": "2026-10-15T10:00:00Z",
+    "is_stale": false,
+    "environment": "paper",
+    "items": [
+      {
+        "trade_cycle_id": "cycle-closed",
+        "environment": "paper",
+        "symbol": "BTCUSDT",
+        "side": "Buy",
+        "entry_fill_ids": [
+          "exec-buy"
+        ],
+        "exit_fill_ids": [
+          "exec-sell"
+        ],
+        "fees_total": "0.02",
+        "realized_pnl": "0.28",
+        "status": "CLOSED",
+        "opened_at": "2026-10-15T09:50:00Z",
+        "closed_at": "2026-10-15T09:59:31Z"
+      }
+    ]
+  },
+  "balances": {
+    "source_time": "2026-10-15T10:00:00Z",
+    "received_at": "2026-10-15T10:00:00Z",
+    "is_stale": false,
+    "environment": "paper",
+    "items": [
+      {
+        "asset": "USDT",
+        "environment": "paper",
+        "free": "2000.000000000001",
+        "locked": "130.00024"
+      }
+    ],
+    "last_sync": "2026-10-15T10:00:00Z"
+  }
+}

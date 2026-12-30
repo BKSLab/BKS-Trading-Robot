@@ -1,0 +1,128 @@
+{
+  "$defs": {
+    "LlmConfigLimits": {
+      "properties": {
+        "timeout_seconds": {
+          "title": "Timeout Seconds",
+          "type": "number"
+        },
+        "run_timeout_seconds": {
+          "title": "Run Timeout Seconds",
+          "type": "number"
+        },
+        "max_output_tokens": {
+          "title": "Max Output Tokens",
+          "type": "integer"
+        },
+        "max_concurrency": {
+          "title": "Max Concurrency",
+          "type": "integer"
+        },
+        "daily_budget": {
+          "title": "Daily Budget",
+          "type": "string"
+        },
+        "run_budget": {
+          "title": "Run Budget",
+          "type": "string"
+        },
+        "budget_currency": {
+          "title": "Budget Currency",
+          "type": "string"
+        },
+        "max_daily_requests": {
+          "title": "Max Daily Requests",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "timeout_seconds",
+        "run_timeout_seconds",
+        "max_output_tokens",
+        "max_concurrency",
+        "daily_budget",
+        "run_budget",
+        "budget_currency",
+        "max_daily_requests"
+      ],
+      "title": "LlmConfigLimits",
+      "type": "object"
+    },
+    "LlmPromptMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "prompt_key": {
+          "enum": [
+            "news_extract",
+            "news_match",
+            "news_summary",
+            "situation",
+            "decision",
+            "explanation"
+          ],
+          "title": "Prompt Key",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "model_id": {
+          "title": "Model Id",
+          "type": "string"
+        },
+        "prompt_version": {
+          "title": "Prompt Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "prompt_key",
+        "title",
+        "model_id",
+        "prompt_version"
+      ],
+      "title": "LlmPromptMetadata",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "enabled": {
+      "title": "Enabled",
+      "type": "boolean"
+    },
+    "configured": {
+      "title": "Configured",
+      "type": "boolean"
+    },
+    "provider": {
+      "title": "Provider",
+      "type": "string"
+    },
+    "prompts": {
+      "items": {
+        "$ref": "#/$defs/LlmPromptMetadata"
+      },
+      "title": "Prompts",
+      "type": "array"
+    },
+    "limits": {
+      "$ref": "#/$defs/LlmConfigLimits"
+    },
+    "received_at": {
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "enabled",
+    "configured",
+    "provider",
+    "prompts",
+    "limits",
+    "received_at"
+  ],
+  "title": "LlmConfigResponse",
+  "type": "object"
+}

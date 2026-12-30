@@ -1,0 +1,400 @@
+{
+  "system": {
+    "source_time": "2026-10-15T10:00:00Z",
+    "received_at": "2026-10-15T10:00:00Z",
+    "is_stale": false,
+    "environment": "paper",
+    "components": [
+      {
+        "component": "execution",
+        "status": "healthy",
+        "last_message_at": "2026-10-15T10:00:00Z",
+        "detail": null
+      },
+      {
+        "component": "strategy",
+        "status": "not_configured",
+        "last_message_at": null,
+        "detail": "No autonomous strategy approved."
+      }
+    ],
+    "trading": {
+      "entries_paused": false,
+      "manual_orders_enabled": true,
+      "runtime_ready": true,
+      "can_resume": true,
+      "can_cancel_entries": true,
+      "can_close_positions": false,
+      "reason": null
+    },
+    "limits": {
+      "max_order_notional": "50",
+      "max_open_positions": 2,
+      "max_daily_loss": "5"
+    }
+  },
+  "audit": {
+    "source_time": "2026-10-15T10:00:00Z",
+    "received_at": "2026-10-15T10:00:00Z",
+    "is_stale": false,
+    "environment": "paper",
+    "items": [
+      {
+        "id": 1,
+        "actor": "test",
+        "action": "trading.pause",
+        "created_at": "2026-10-15T10:00:00+00:00",
+        "payload": {
+          "environment": "paper",
+          "trace_id": "trace-operator"
+        }
+      }
+    ]
+  },
+  "sources": {
+    "received_at": "2026-10-15T10:00:00Z",
+    "is_stale": false,
+    "items": [
+      {
+        "id": 1,
+        "name": "Official feed",
+        "kind": "rss",
+        "url": "https://example.com/feed",
+        "enabled": true,
+        "priority": "P2",
+        "language": "en",
+        "tags": [],
+        "symbol_scope": [],
+        "poll_interval_seconds": 300,
+        "timeout_seconds": 30,
+        "max_items_per_poll": 100,
+        "parser_config": {},
+        "credential_ref": null,
+        "etag": null,
+        "last_modified": null,
+        "last_checked_at": "2026-10-15T10:00:00Z",
+        "last_success_at": "2026-10-15T10:00:00Z",
+        "last_error_at": null,
+        "last_error": null,
+        "consecutive_errors": 0,
+        "health_status": "healthy",
+        "robots_policy_checked_at": null,
+        "terms_checked_at": null,
+        "created_at": null,
+        "updated_at": null,
+        "config_redacted": false
+      }
+    ],
+    "limit": 50,
+    "offset": 0
+  },
+  "events": {
+    "received_at": "2026-10-15T10:00:00Z",
+    "is_stale": false,
+    "items": [
+      {
+        "event": {
+          "id": 10,
+          "event_type": "announcement",
+          "title": "Verified platform update",
+          "summary": "A public fact, not a trade signal.",
+          "symbols": [
+            "BTCUSDT"
+          ],
+          "published_at": "2026-10-15T09:55:00Z",
+          "observed_at": "2026-10-15T10:00:00Z",
+          "event_time": null,
+          "status": "confirmed",
+          "severity": null,
+          "confidence": null,
+          "source_count": 1,
+          "cluster_id": "cluster-1"
+        },
+        "evidence": [
+          {
+            "id": 100,
+            "event_id": 10,
+            "source_id": 1,
+            "url": "https://example.com/news",
+            "published_at": "2026-10-15T09:55:00Z",
+            "role": "primary",
+            "excerpt": "Short evidence.",
+            "fingerprint": null,
+            "raw_item_id": null,
+            "observed_at": null
+          }
+        ],
+        "revision_id": 1,
+        "raw_item_ids": [
+          1000
+        ],
+        "language": "und",
+        "canonical_url": "https://example.com/news",
+        "fingerprint": "",
+        "primary": false,
+        "significance_score": "25"
+      }
+    ],
+    "limit": 50,
+    "offset": 0,
+    "as_of": "2026-10-15T10:00:00Z"
+  },
+  "snapshot": {
+    "received_at": "2026-10-15T10:00:00Z",
+    "is_stale": false,
+    "snapshot": {
+      "id": 5,
+      "as_of": "2026-10-15T10:00:00Z",
+      "valid_until": "2026-10-15T10:15:00Z",
+      "symbols": [
+        "BTCUSDT"
+      ],
+      "payload": {
+        "schema_version": "1.0",
+        "symbols": [
+          "BTCUSDT"
+        ],
+        "as_of": "2026-10-15T10:00:00Z",
+        "valid_until": "2026-10-15T10:15:00Z",
+        "generated_at": "2026-10-15T10:00:00Z",
+        "health": {
+          "overall": "ok",
+          "sources": [
+            {
+              "source_id": 1,
+              "name": "Official feed",
+              "status": "healthy",
+              "last_success_at": "2026-10-15T10:00:00Z",
+              "freshness_seconds": 0
+            }
+          ],
+          "stale_sources": [],
+          "limitations": []
+        },
+        "market_regime_context": {
+          "risk_level": "normal",
+          "reasons": []
+        },
+        "upcoming_events": [],
+        "recent_events": [
+          {
+            "event": {
+              "id": 10,
+              "event_type": "announcement",
+              "title": "Verified platform update",
+              "summary": "A public fact, not a trade signal.",
+              "symbols": [
+                "BTCUSDT"
+              ],
+              "published_at": "2026-10-15T09:55:00Z",
+              "observed_at": "2026-10-15T10:00:00Z",
+              "event_time": null,
+              "status": "confirmed",
+              "severity": null,
+              "confidence": null,
+              "source_count": 1,
+              "cluster_id": "cluster-1"
+            },
+            "evidence": [
+              {
+                "id": 100,
+                "event_id": 10,
+                "source_id": 1,
+                "url": "https://example.com/news",
+                "published_at": "2026-10-15T09:55:00Z",
+                "role": "primary",
+                "excerpt": "Short evidence.",
+                "fingerprint": null,
+                "raw_item_id": null,
+                "observed_at": null
+              }
+            ],
+            "revision_id": 1,
+            "raw_item_ids": [
+              1000
+            ],
+            "language": "und",
+            "canonical_url": "https://example.com/news",
+            "fingerprint": "",
+            "primary": false,
+            "significance_score": "25"
+          }
+        ],
+        "aggregate_metrics": [],
+        "trends": [],
+        "evidence": [],
+        "input_item_ids": [
+          1000
+        ],
+        "input_hash": "fixture-hash",
+        "detector_config": {},
+        "narrative": "Deterministic context, no LLM.",
+        "limitations": [],
+        "model_id": null,
+        "prompt_version": null,
+        "analysis_run_id": null
+      },
+      "schema_version": "1",
+      "model_id": null,
+      "prompt_version": null,
+      "input_item_ids": [
+        1000
+      ],
+      "generated_at": "2026-10-15T10:00:00Z",
+      "input_hash": "fixture-hash"
+    },
+    "status": "available",
+    "limitations": []
+  },
+  "snapshots": {
+    "received_at": "2026-10-15T10:00:00Z",
+    "is_stale": false,
+    "items": [
+      {
+        "id": 5,
+        "as_of": "2026-10-15T10:00:00Z",
+        "valid_until": "2026-10-15T10:15:00Z",
+        "symbols": [
+          "BTCUSDT"
+        ],
+        "payload": {
+          "schema_version": "1.0",
+          "symbols": [
+            "BTCUSDT"
+          ],
+          "as_of": "2026-10-15T10:00:00Z",
+          "valid_until": "2026-10-15T10:15:00Z",
+          "generated_at": "2026-10-15T10:00:00Z",
+          "health": {
+            "overall": "ok",
+            "sources": [
+              {
+                "source_id": 1,
+                "name": "Official feed",
+                "status": "healthy",
+                "last_success_at": "2026-10-15T10:00:00Z",
+                "freshness_seconds": 0
+              }
+            ],
+            "stale_sources": [],
+            "limitations": []
+          },
+          "market_regime_context": {
+            "risk_level": "normal",
+            "reasons": []
+          },
+          "upcoming_events": [],
+          "recent_events": [
+            {
+              "event": {
+                "id": 10,
+                "event_type": "announcement",
+                "title": "Verified platform update",
+                "summary": "A public fact, not a trade signal.",
+                "symbols": [
+                  "BTCUSDT"
+                ],
+                "published_at": "2026-10-15T09:55:00Z",
+                "observed_at": "2026-10-15T10:00:00Z",
+                "event_time": null,
+                "status": "confirmed",
+                "severity": null,
+                "confidence": null,
+                "source_count": 1,
+                "cluster_id": "cluster-1"
+              },
+              "evidence": [
+                {
+                  "id": 100,
+                  "event_id": 10,
+                  "source_id": 1,
+                  "url": "https://example.com/news",
+                  "published_at": "2026-10-15T09:55:00Z",
+                  "role": "primary",
+                  "excerpt": "Short evidence.",
+                  "fingerprint": null,
+                  "raw_item_id": null,
+                  "observed_at": null
+                }
+              ],
+              "revision_id": 1,
+              "raw_item_ids": [
+                1000
+              ],
+              "language": "und",
+              "canonical_url": "https://example.com/news",
+              "fingerprint": "",
+              "primary": false,
+              "significance_score": "25"
+            }
+          ],
+          "aggregate_metrics": [],
+          "trends": [],
+          "evidence": [],
+          "input_item_ids": [
+            1000
+          ],
+          "input_hash": "fixture-hash",
+          "detector_config": {},
+          "narrative": "Deterministic context, no LLM.",
+          "limitations": [],
+          "model_id": null,
+          "prompt_version": null,
+          "analysis_run_id": null
+        },
+        "schema_version": "1",
+        "model_id": null,
+        "prompt_version": null,
+        "input_item_ids": [
+          1000
+        ],
+        "generated_at": "2026-10-15T10:00:00Z",
+        "input_hash": "fixture-hash"
+      }
+    ],
+    "limit": 20,
+    "offset": 0
+  },
+  "trends": {
+    "received_at": "2026-10-15T10:00:00Z",
+    "is_stale": false,
+    "items": [],
+    "window": "24h",
+    "as_of": "2026-10-15T10:00:00Z"
+  },
+  "health": {
+    "received_at": "2026-10-15T10:00:00Z",
+    "is_stale": false,
+    "health": {
+      "overall": "ok",
+      "sources": [
+        {
+          "source_id": 1,
+          "name": "Official feed",
+          "status": "healthy",
+          "last_success_at": "2026-10-15T10:00:00Z",
+          "freshness_seconds": 0
+        }
+      ],
+      "stale_sources": [],
+      "limitations": []
+    },
+    "latest_snapshot_at": "2026-10-15T10:00:00Z",
+    "snapshot_status": "available"
+  },
+  "metrics": {
+    "source_time": null,
+    "received_at": "2026-10-15T10:00:00Z",
+    "is_stale": false,
+    "environment": "paper",
+    "metrics": {
+      "bybit_http_requests_total": 12.0,
+      "bybit_http_last_latency_ms": 18.5,
+      "exchange_reconciliation_lag_seconds": null
+    },
+    "unavailable": [
+      "websocket_reconnect_total"
+    ],
+    "scope": "backend_process_and_durable_journal"
+  }
+}

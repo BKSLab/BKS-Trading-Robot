@@ -1,0 +1,193 @@
+{
+  "$defs": {
+    "SystemComponent": {
+      "properties": {
+        "component": {
+          "title": "Component",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "healthy",
+            "degraded",
+            "unavailable",
+            "not_configured"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "last_message_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Message At"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        }
+      },
+      "required": [
+        "component",
+        "status"
+      ],
+      "title": "SystemComponent",
+      "type": "object"
+    },
+    "TradingCapabilities": {
+      "properties": {
+        "entries_paused": {
+          "title": "Entries Paused",
+          "type": "boolean"
+        },
+        "manual_orders_enabled": {
+          "title": "Manual Orders Enabled",
+          "type": "boolean"
+        },
+        "runtime_ready": {
+          "title": "Runtime Ready",
+          "type": "boolean"
+        },
+        "can_resume": {
+          "title": "Can Resume",
+          "type": "boolean"
+        },
+        "can_cancel_entries": {
+          "title": "Can Cancel Entries",
+          "type": "boolean"
+        },
+        "can_close_positions": {
+          "default": false,
+          "title": "Can Close Positions",
+          "type": "boolean"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        }
+      },
+      "required": [
+        "entries_paused",
+        "manual_orders_enabled",
+        "runtime_ready",
+        "can_resume",
+        "can_cancel_entries"
+      ],
+      "title": "TradingCapabilities",
+      "type": "object"
+    },
+    "TradingLimitsResponse": {
+      "properties": {
+        "max_order_notional": {
+          "title": "Max Order Notional",
+          "type": "string"
+        },
+        "max_open_positions": {
+          "title": "Max Open Positions",
+          "type": "integer"
+        },
+        "max_daily_loss": {
+          "title": "Max Daily Loss",
+          "type": "string"
+        }
+      },
+      "required": [
+        "max_order_notional",
+        "max_open_positions",
+        "max_daily_loss"
+      ],
+      "title": "TradingLimitsResponse",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "source_time": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Data time at the source (UTC); None when the source gave none.",
+      "examples": [
+        "2026-11-06T12:00:00+00:00"
+      ],
+      "title": "Source Time"
+    },
+    "received_at": {
+      "description": "When the platform received/read the data (UTC).",
+      "examples": [
+        "2026-11-06T12:00:00.150000+00:00"
+      ],
+      "format": "date-time",
+      "title": "Received At",
+      "type": "string"
+    },
+    "is_stale": {
+      "description": "True when data is older than the freshness threshold or absent.",
+      "examples": [
+        false
+      ],
+      "title": "Is Stale",
+      "type": "boolean"
+    },
+    "environment": {
+      "description": "Platform trading environment (mode from settings).",
+      "examples": [
+        "paper"
+      ],
+      "title": "Environment",
+      "type": "string"
+    },
+    "components": {
+      "items": {
+        "$ref": "#/$defs/SystemComponent"
+      },
+      "title": "Components",
+      "type": "array"
+    },
+    "trading": {
+      "$ref": "#/$defs/TradingCapabilities"
+    },
+    "limits": {
+      "$ref": "#/$defs/TradingLimitsResponse"
+    }
+  },
+  "required": [
+    "received_at",
+    "is_stale",
+    "environment",
+    "components",
+    "trading",
+    "limits"
+  ],
+  "title": "SystemStatusResponse",
+  "type": "object"
+}
