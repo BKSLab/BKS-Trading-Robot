@@ -769,6 +769,35 @@ def test_spot_ws_ticker_uses_fresh_orderbook_quote_for_slippage(side, expected) 
     assert service._estimate_notional(order, _ticker()) == Decimal(expected)
 
 
+async def test_market_sell_slippage_uses_verified_exchange_clock_for_book_cts() -> None:
+    cache = Mock(spec=MarketStateCache)
+    cache.ticker.return_value = _ticker()
+    cache.is_stale.return_value = False
+    cache.book_is_stale.return_value = False
+    cache.book_snapshot.return_value = OrderBook(
+        symbol="BTCUSDT",
+        bids=[BookLevel(price="59000", qty="1")],
+        asks=[BookLevel(price="61000", qty="1")],
+        received_at=NOW - timedelta(milliseconds=20),
+        exchange_time=NOW + timedelta(milliseconds=450),
+    )
+    service = _service([], market_state=cache)
+    clock = Mock()
+    clock.now.return_value = NOW + timedelta(milliseconds=650)
+    service._signing_clock = clock
+    request = SpotOrderRequest(
+        symbol="BTCUSDT", side="Sell", order_type="Market", qty="0.001", slippage_tolerance="0.5"
+    )
+
+    assert service._estimate_notional(request, _ticker()) == Decimal("60.300")
+    cache.book_snapshot.return_value = cache.book_snapshot.return_value.model_copy(
+        update={"received_at": NOW - DATA_MAX_AGE - timedelta(milliseconds=1)}
+    )
+    with pytest.raises(RiskCheckRejected) as exc_info:
+        await service._build_context(request, opens_new_position=False)
+    assert exc_info.value.reason == "STALE_MARKET_DATA"
+
+
 @pytest.mark.parametrize("offset", [-31, 1])
 def test_slippage_does_not_use_old_or_future_orderbook_when_ticker_has_no_quote(offset) -> None:
     cache = Mock(spec=MarketStateCache)

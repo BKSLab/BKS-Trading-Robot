@@ -333,7 +333,7 @@ class TradingRuntime:
             environment=self.environment,
             dust_allowances=self._dust_allowances,
             admission_timing=timing,
-            signing_clock=self._demo_clock if timing is not None else None,
+            signing_clock=self._demo_clock,
             fast_admission=read_admission if use_fast_admission else None,
             admission_version=admission.current_version
             if use_fast_admission and admission

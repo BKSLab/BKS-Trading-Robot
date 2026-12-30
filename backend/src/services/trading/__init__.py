@@ -109,6 +109,10 @@ class _VerifiedFee:
         )
 
 
+class _StaleSlippageQuote(DomainValidationError):
+    """The market quote may become usable on a later preflight."""
+
+
 def order_link_id_for(idempotency_key: str) -> str:
     """Детерминированная производная Idempotency-Key → orderLinkId (политика v1).
 
@@ -891,7 +895,24 @@ class TradingService:
 
         if self._timing:
             self._timing.finish("risk_sql", sql_start)
-        notional = self._estimate_notional(request, ticker)
+        try:
+            notional = self._estimate_notional(request, ticker)
+        except _StaleSlippageQuote as error:
+            await self._reject(
+                RiskRejectionReason.STALE_MARKET_DATA,
+                error.detail,
+                {"symbol": request.symbol},
+                request.symbol,
+            )
+            raise AssertionError("unreachable") from error
+        except TimeSyncError as error:
+            await self._reject(
+                RiskRejectionReason.TIME_SYNC,
+                str(error),
+                {"clock_reason": error.reason},
+                request.symbol,
+            )
+            raise AssertionError("unreachable") from error
         return RiskContext(
             symbol=request.symbol,
             side=request.side,
@@ -1314,14 +1335,20 @@ class TradingService:
                     try:
                         book = self._market_state.book_snapshot(request.symbol)
                     except (KeyError, StaleOrderBookError):
-                        raise DomainValidationError(
+                        raise _StaleSlippageQuote(
                             "Slippage tolerance requires a fresh best quote."
                         ) from None
-                    source_time = book.exchange_time or book.received_at
-                    if self._market_state.book_is_stale(request.symbol) or not (
-                        timedelta(0) <= self._utc_now() - source_time <= self._data_max_age
-                    ):
-                        raise DomainValidationError(
+                    local_now = self._utc_now()
+                    fresh = timedelta(0) <= local_now - book.received_at <= self._data_max_age
+                    if book.exchange_time is not None:
+                        exchange_now = (
+                            self._signing_clock.now() if self._signing_clock else local_now
+                        )
+                        fresh = order_book_ages(
+                            book, local_now=local_now, exchange_now=exchange_now
+                        ).is_fresh(self._data_max_age)
+                    if self._market_state.book_is_stale(request.symbol) or not fresh:
+                        raise _StaleSlippageQuote(
                             "Slippage tolerance requires a fresh best quote."
                         )
                     level = book.best_ask if request.side == OrderSide.BUY else book.best_bid
