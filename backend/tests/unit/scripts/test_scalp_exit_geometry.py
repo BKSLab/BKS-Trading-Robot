@@ -1,5 +1,6 @@
-"""Verify offline exit geometry using exact historical and synthetic execution facts."""
+"""Verify offline exit geometry using synthetic facts and optional local archives."""
 
+import json
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -51,6 +52,7 @@ def _geometry(entries, exits=(), **kwargs):
     return calculate_geometry(entries, exits, **(settings | kwargs))
 
 
+@pytest.mark.skipif(not _SAVED_REPORT.exists(), reason="requires the private local DEMO archive")
 def test_archived_eth_fills_reproduce_proposal_distance_and_both_breakeven_models():
     rows = read_summary(
         _SAVED_REPORT, "ETHUSDT", model=_model(), residual_mark=None, mark_at_actual_exit=True
@@ -83,6 +85,46 @@ def test_archived_eth_fills_reproduce_proposal_distance_and_both_breakeven_model
         Decimal(".0199569583"),
         Decimal(".0199454071"),
     ]
+
+
+def test_read_summary_reconstructs_a_synthetic_trade(tmp_path):
+    entry = _fill("synthetic-entry", price="2100.01")
+    exit_fill = _fill(
+        "synthetic-exit",
+        side="Sell",
+        price="2104.99",
+        qty=".00469",
+        fee=".0098724031",
+        fee_asset="USDT",
+    )
+    summary = tmp_path / "summary.json"
+    summary.write_text(
+        json.dumps(
+            {
+                "environment": "demo",
+                "run_id": "synthetic-run",
+                "trades": [
+                    {
+                        "cycle_id": "synthetic-cycle",
+                        "proposed_entry": "2100.10",
+                        "stop": "2097.00",
+                        "target": "2105.00",
+                        "entry_fills": [entry.model_dump(mode="json")],
+                        "exit_fills": [exit_fill.model_dump(mode="json")],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    rows = read_summary(
+        summary, "ETHUSDT", model=_model(), residual_mark=None, mark_at_actual_exit=True
+    )
+    assert len(rows) == 1
+    assert rows[0]["cycle_id"] == "synthetic-cycle"
+    assert rows[0]["entry_vwap"] == Decimal("2100.01")
+    assert rows[0]["actual_exit"]["retained_base"] == Decimal(".0000053")
+    assert rows[0]["break_even"]["nav_bid_with_fill_tick_rounding"] > Decimal("2100.01")
 
 
 def test_partial_entry_with_multiple_fills_uses_weighted_vwap_and_both_fee_currencies():

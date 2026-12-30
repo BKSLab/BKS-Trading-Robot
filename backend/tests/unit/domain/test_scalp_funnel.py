@@ -173,15 +173,57 @@ def test_rejects_mixed_runs_and_duplicate_iterations():
         build_funnel(RUN, [row.model_copy(update={"run_id": "other"})])
 
 
-def test_archived_v2_preserves_recorded_counts_and_marks_coverage():
-    root = Path(__file__).resolve().parents[4]
-    archived = root / "reports/trading-runs/2026-11-09_153645Z_1efe12aa/summary.json"
-    result = archived_funnel(json.loads(archived.read_text(encoding="utf-8")))
+def test_archived_summary_preserves_counts_and_marks_coverage():
+    result = archived_funnel(
+        {
+            "schema_version": 1,
+            "environment": "demo",
+            "run_id": RUN.run_id,
+            "times": {"started_at_utc": RUN.started_at, "stopped_at_utc": RUN.ended_at},
+            "frozen_policy": {"signal_mode": RUN.signal_mode, "symbols": RUN.symbols},
+            "historical_final_control": {"configuration_hash": RUN.configuration_hash},
+            "counts_by_symbol": {
+                "ETHUSDT": {
+                    "checks": 12,
+                    "unique_signal_bars": 4,
+                    "impulse_bars": 1,
+                    "rebound_bars": 0,
+                    "entry_intents": 1,
+                    "completed_cycles": 0,
+                },
+                "BTCUSDT": {
+                    "checks": 8,
+                    "unique_signal_bars": 3,
+                    "impulse_bars": 0,
+                    "rebound_bars": 0,
+                    "entry_intents": 0,
+                    "completed_cycles": 0,
+                },
+            },
+            "total_iterations": 20,
+            "executed_entry_fills": 0,
+        }
+    )
     assert result["coverage"] == "archived_aggregates"
-    assert result["total_polls"] == 1357
-    assert result["total_unique_bars"] == 122
+    assert result["total_polls"] == 20
+    assert result["total_unique_bars"] == 7
     assert result["total_candle_setup_bars"] == result["total_intents"] == 1
     assert result["executed_entry_fills"] == 0
     assert result["bars"] is None
     assert result["symbols"]["ETHUSDT"]["candle_predicates"] is None
     assert result["symbols"]["ETHUSDT"]["poll_reason_overlaps"] is None
+
+
+_LOCAL_ARCHIVE = (
+    Path(__file__).resolve().parents[4]
+    / "reports/trading-runs/2026-11-09_153645Z_1efe12aa/summary.json"
+)
+
+
+@pytest.mark.skipif(not _LOCAL_ARCHIVE.exists(), reason="requires the private local DEMO archive")
+def test_local_archive_preserves_recorded_counts():
+    result = archived_funnel(json.loads(_LOCAL_ARCHIVE.read_text(encoding="utf-8")))
+    assert result["total_polls"] == 1357
+    assert result["total_unique_bars"] == 122
+    assert result["total_candle_setup_bars"] == result["total_intents"] == 1
+    assert result["executed_entry_fills"] == 0
